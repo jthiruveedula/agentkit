@@ -7,10 +7,10 @@
     "render": "remotion render src/index.ts Release out/remotion.mp4"
   },
   "dependencies": {
-    "@remotion/cli": "^4.0.543",
-    "@remotion/google-fonts": "^4.0.543",
-    "@remotion/lottie": "^4.0.543",
-    "@types/react": "^19.3.0",
+    "@remotion/cli": "^4.0.547",
+    "@remotion/google-fonts": "^4.0.547",
+    "@remotion/lottie": "^4.0.547",
+    "@types/react": "^19.3.3",
     "lottie-web": "^5.13.0",
     "playwright-core": "^1.65.1",
     "react": "^19.3.1",
