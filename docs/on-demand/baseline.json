@@ -1,0 +1,445 @@
+{
+  "rev": "1b4a8d9",
+  "method": "chars // 4, AgentKit-injected text only",
+  "counts": {
+    "skills": 46,
+    "skills_ext": 17,
+    "agents": 12
+  },
+  "components_tokens": {
+    "claude.skill_listing": 2666,
+    "claude.agent_listing": 671,
+    "agents_md": 3517,
+    "copilot.instruction_index": 2666,
+    "cursor.rule_index": 2666,
+    "antigravity.index": 3178
+  },
+  "hosts_tokens": {
+    "claude-code": {
+      "low": 3338,
+      "high": 6855,
+      "status": "low confirmed; AGENTS.md conditional"
+    },
+    "copilot": {
+      "low": 0,
+      "high": 6184,
+      "status": "unverified"
+    },
+    "cursor": {
+      "low": 0,
+      "high": 6184,
+      "status": "unverified"
+    },
+    "antigravity": {
+      "low": 0,
+      "high": 3178,
+      "status": "install path likely unread"
+    }
+  },
+  "targets": {
+    "g0_tokens_today": 3338,
+    "g0_budget_after_95pct_cut": 166,
+    "g0_budget_after_90pct_floor": 333,
+    "startup_budget_after_80pct_cut": 667,
+    "index_tokens_at_target": 2300,
+    "skills_over_index_target": 39
+  },
+  "skills": [
+    {
+      "name": "agentkit-audit",
+      "listing_tokens": 49,
+      "body_tokens": 366,
+      "tier2_bytes": 33999
+    },
+    {
+      "name": "chart-design",
+      "listing_tokens": 74,
+      "body_tokens": 977,
+      "tier2_bytes": 58836
+    },
+    {
+      "name": "context-budget",
+      "listing_tokens": 60,
+      "body_tokens": 475,
+      "tier2_bytes": 12566
+    },
+    {
+      "name": "context-compressor",
+      "listing_tokens": 65,
+      "body_tokens": 645,
+      "tier2_bytes": 6518
+    },
+    {
+      "name": "daily-standup",
+      "listing_tokens": 54,
+      "body_tokens": 298,
+      "tier2_bytes": 0
+    },
+    {
+      "name": "data-architect",
+      "listing_tokens": 65,
+      "body_tokens": 677,
+      "tier2_bytes": 9726
+    },
+    {
+      "name": "data-eng-router",
+      "listing_tokens": 53,
+      "body_tokens": 429,
+      "tier2_bytes": 4589
+    },
+    {
+      "name": "data-quality-standards",
+      "listing_tokens": 59,
+      "body_tokens": 442,
+      "tier2_bytes": 3896
+    },
+    {
+      "name": "data-storytelling",
+      "listing_tokens": 74,
+      "body_tokens": 1305,
+      "tier2_bytes": 48270
+    },
+    {
+      "name": "debug-loop",
+      "listing_tokens": 50,
+      "body_tokens": 473,
+      "tier2_bytes": 0
+    },
+    {
+      "name": "doc-standards",
+      "listing_tokens": 60,
+      "body_tokens": 409,
+      "tier2_bytes": 4056
+    },
+    {
+      "name": "ext-archify",
+      "listing_tokens": 71,
+      "body_tokens": 883,
+      "tier2_bytes": 0
+    },
+    {
+      "name": "ext-aws",
+      "listing_tokens": 47,
+      "body_tokens": 309,
+      "tier2_bytes": 0
+    },
+    {
+      "name": "ext-azure",
+      "listing_tokens": 53,
+      "body_tokens": 322,
+      "tier2_bytes": 0
+    },
+    {
+      "name": "ext-cli-ops",
+      "listing_tokens": 52,
+      "body_tokens": 536,
+      "tier2_bytes": 0
+    },
+    {
+      "name": "ext-codegraph",
+      "listing_tokens": 51,
+      "body_tokens": 305,
+      "tier2_bytes": 0
+    },
+    {
+      "name": "ext-databricks",
+      "listing_tokens": 54,
+      "body_tokens": 290,
+      "tier2_bytes": 0
+    },
+    {
+      "name": "ext-diagrams",
+      "listing_tokens": 54,
+      "body_tokens": 271,
+      "tier2_bytes": 0
+    },
+    {
+      "name": "ext-gap-discovery",
+      "listing_tokens": 52,
+      "body_tokens": 281,
+      "tier2_bytes": 0
+    },
+    {
+      "name": "ext-gcp",
+      "listing_tokens": 44,
+      "body_tokens": 275,
+      "tier2_bytes": 0
+    },
+    {
+      "name": "ext-hallmark",
+      "listing_tokens": 59,
+      "body_tokens": 796,
+      "tier2_bytes": 0
+    },
+    {
+      "name": "ext-meta-muse",
+      "listing_tokens": 56,
+      "body_tokens": 516,
+      "tier2_bytes": 0
+    },
+    {
+      "name": "ext-rea",
+      "listing_tokens": 64,
+      "body_tokens": 519,
+      "tier2_bytes": 594
+    },
+    {
+      "name": "ext-security-audit",
+      "listing_tokens": 64,
+      "body_tokens": 497,
+      "tier2_bytes": 0
+    },
+    {
+      "name": "ext-seo",
+      "listing_tokens": 70,
+      "body_tokens": 575,
+      "tier2_bytes": 0
+    },
+    {
+      "name": "ext-slides",
+      "listing_tokens": 66,
+      "body_tokens": 877,
+      "tier2_bytes": 0
+    },
+    {
+      "name": "ext-systems-design",
+      "listing_tokens": 57,
+      "body_tokens": 388,
+      "tier2_bytes": 0
+    },
+    {
+      "name": "ext-ui-ux",
+      "listing_tokens": 46,
+      "body_tokens": 276,
+      "tier2_bytes": 0
+    },
+    {
+      "name": "frontend-motion-3d",
+      "listing_tokens": 63,
+      "body_tokens": 787,
+      "tier2_bytes": 2620
+    },
+    {
+      "name": "genai-engineering",
+      "listing_tokens": 56,
+      "body_tokens": 581,
+      "tier2_bytes": 4380
+    },
+    {
+      "name": "humanizer",
+      "listing_tokens": 54,
+      "body_tokens": 1075,
+      "tier2_bytes": 22921
+    },
+    {
+      "name": "mcp-security-review",
+      "listing_tokens": 61,
+      "body_tokens": 729,
+      "tier2_bytes": 16646
+    },
+    {
+      "name": "meeting-to-actions",
+      "listing_tokens": 51,
+      "body_tokens": 220,
+      "tier2_bytes": 0
+    },
+    {
+      "name": "memory",
+      "listing_tokens": 56,
+      "body_tokens": 764,
+      "tier2_bytes": 23861
+    },
+    {
+      "name": "memory-sync",
+      "listing_tokens": 58,
+      "body_tokens": 951,
+      "tier2_bytes": 4985
+    },
+    {
+      "name": "ml-lifecycle",
+      "listing_tokens": 63,
+      "body_tokens": 536,
+      "tier2_bytes": 1432
+    },
+    {
+      "name": "orchestrate",
+      "listing_tokens": 58,
+      "body_tokens": 759,
+      "tier2_bytes": 6048
+    },
+    {
+      "name": "pipeline-scaffold",
+      "listing_tokens": 53,
+      "body_tokens": 407,
+      "tier2_bytes": 6028
+    },
+    {
+      "name": "pr-review",
+      "listing_tokens": 46,
+      "body_tokens": 389,
+      "tier2_bytes": 0
+    },
+    {
+      "name": "prompt-enhancer",
+      "listing_tokens": 52,
+      "body_tokens": 439,
+      "tier2_bytes": 16310
+    },
+    {
+      "name": "session-insights",
+      "listing_tokens": 79,
+      "body_tokens": 1083,
+      "tier2_bytes": 46692
+    },
+    {
+      "name": "setup-guardian",
+      "listing_tokens": 59,
+      "body_tokens": 1067,
+      "tier2_bytes": 34019
+    },
+    {
+      "name": "skill-forge",
+      "listing_tokens": 49,
+      "body_tokens": 278,
+      "tier2_bytes": 3648
+    },
+    {
+      "name": "smart-navigator",
+      "listing_tokens": 62,
+      "body_tokens": 605,
+      "tier2_bytes": 14773
+    },
+    {
+      "name": "spec-writer",
+      "listing_tokens": 52,
+      "body_tokens": 414,
+      "tier2_bytes": 1370
+    },
+    {
+      "name": "token-saver",
+      "listing_tokens": 56,
+      "body_tokens": 904,
+      "tier2_bytes": 11793
+    }
+  ],
+  "agents": [
+    {
+      "name": "data-platform-architect",
+      "listing_tokens": 66,
+      "preload": {
+        "skills": [
+          "data-architect"
+        ],
+        "tokens": 677
+      }
+    },
+    {
+      "name": "data-quality-engineer",
+      "listing_tokens": 51,
+      "preload": {
+        "skills": [
+          "data-quality-standards"
+        ],
+        "tokens": 442
+      }
+    },
+    {
+      "name": "doc-writer",
+      "listing_tokens": 49,
+      "preload": {
+        "skills": [],
+        "tokens": 0
+      }
+    },
+    {
+      "name": "frontend-engineer",
+      "listing_tokens": 57,
+      "preload": {
+        "skills": [
+          "frontend-motion-3d",
+          "ext-hallmark",
+          "ext-seo"
+        ],
+        "tokens": 2158
+      }
+    },
+    {
+      "name": "implementer",
+      "listing_tokens": 51,
+      "preload": {
+        "skills": [
+          "ext-security-audit"
+        ],
+        "tokens": 497
+      }
+    },
+    {
+      "name": "ml-engineer",
+      "listing_tokens": 51,
+      "preload": {
+        "skills": [
+          "ml-lifecycle",
+          "genai-engineering"
+        ],
+        "tokens": 1117
+      }
+    },
+    {
+      "name": "orchestrator",
+      "listing_tokens": 98,
+      "preload": {
+        "skills": [
+          "orchestrate"
+        ],
+        "tokens": 759
+      }
+    },
+    {
+      "name": "pipeline-engineer",
+      "listing_tokens": 56,
+      "preload": {
+        "skills": [
+          "pipeline-scaffold"
+        ],
+        "tokens": 407
+      }
+    },
+    {
+      "name": "researcher",
+      "listing_tokens": 46,
+      "preload": {
+        "skills": [
+          "smart-navigator"
+        ],
+        "tokens": 605
+      }
+    },
+    {
+      "name": "reviewer",
+      "listing_tokens": 49,
+      "preload": {
+        "skills": [
+          "pr-review",
+          "ext-security-audit"
+        ],
+        "tokens": 886
+      }
+    },
+    {
+      "name": "test-writer",
+      "listing_tokens": 41,
+      "preload": {
+        "skills": [],
+        "tokens": 0
+      }
+    },
+    {
+      "name": "verifier",
+      "listing_tokens": 50,
+      "preload": {
+        "skills": [],
+        "tokens": 0
+      }
+    }
+  ]
+}
