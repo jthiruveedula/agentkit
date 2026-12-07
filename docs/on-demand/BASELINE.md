@@ -26,9 +26,10 @@ python3 scripts/measure_startup_tokens.py --json --rev "$(git rev-parse --short 
   startup by just 31%. The subagent listing on its own (671) is already over
   the 80% budget.
 - No design that keeps a per-skill index or the full subagent listing always
-  on can meet the targets. The brief's Tier 0 rule (index always in context)
-  has to change, and that is the owner's call before Scope 1. See
-  [Feasibility](#feasibility).
+  on can meet the targets, so the brief's Tier 0 rule (index always in
+  context) has to change; see [Feasibility](#feasibility). It is replaced by
+  one always-on gateway entry, with the index loaded on demand
+  ([decision 2](../../BUILD-CHECKLIST.md#decisions)).
 - 9 of 12 subagents preload full skill bodies when spawned, 407 to 2,158
   tokens per spawn. `frontend-engineer` preloads three skills.
 
@@ -64,7 +65,7 @@ harness, never asserted.
 
 ## Method
 
-The owner should confirm this metric before Scope 1.
+This is the gate metric ([decision 1](../../BUILD-CHECKLIST.md#decisions)).
 
 - Only text AgentKit itself puts in front of the model is counted. Each
   host's own system prompt, tool schemas and listing headers are excluded.
@@ -161,9 +162,9 @@ Design input for Scopes 1–3, not a design:
 - Subagents have no field that hides them from the listing.
   `permissions.deny` with `Agent(name)` blocks spawning, but the docs do not
   say it removes the listing entry. The mechanism is decided in Scopes 2–3.
-- The brief's Tier 0 rule (index always in context) has to change; that is
-  the owner's call before Scope 1. The manifest schema and the router match
-  order in the brief are unaffected.
+- The brief's Tier 0 rule (index always in context) is replaced by one
+  always-on gateway entry ([decision 2](../../BUILD-CHECKLIST.md#decisions)).
+  The manifest schema and the router match order in the brief are unaffected.
 
 ### Listing budget
 
@@ -183,8 +184,10 @@ on what is injected, and every dropped description costs routing accuracy.
 A subagent's `skills:` frontmatter injects those skills' full bodies when it
 spawns. 9 of 12 AgentKit subagents use it, at 407 to 2,158 tokens per spawn:
 `frontend-engineer` preloads three skills (2,158), `reviewer` and
-`ml-engineer` two each. Scope 2 decides whether preloads count against the
-≤1–2 skills-per-task target. See the [per-subagent table](#per-subagent-table).
+`ml-engineer` two each. Preloads count against the ≤1–2 skills-per-task
+target, per context window, and Scope 2 caps each subagent at one preloaded
+skill ([decision 9](../../BUILD-CHECKLIST.md#decisions)). See the
+[per-subagent table](#per-subagent-table).
 
 ## Injection inventory
 
@@ -238,8 +241,8 @@ keys checkpoints by working directory, not by session. On SessionStart with
 `compact`, `clear` or `resume`, the hook injects whatever checkpoint sits at
 that path. Sessions that share a directory, or a session and the subagents it
 spawns, therefore receive each other's checkpoints. This happened several
-times during this audit. The fix is a code change, outside Scope 0; it
-belongs in Scope 3 or a separate bug, at the owner's call.
+times during this audit. The fix is a code change outside this build, handled
+as a separate bug ([decision 6](../../BUILD-CHECKLIST.md#decisions)).
 
 ## Calibration gaps
 
