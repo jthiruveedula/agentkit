@@ -19,7 +19,7 @@ def _env(home):
     env = os.environ.copy()
     env["HOME"] = str(home)
     env["XDG_STATE_HOME"] = str(home / ".local" / "state")
-    for k in ("CLAUDE_HOME", "CURSOR_HOME", "ANTIGRAVITY_HOME"):
+    for k in ("CLAUDE_HOME", "COPILOT_HOME", "CURSOR_HOME", "ANTIGRAVITY_HOME"):
         env.pop(k, None)
     return env
 
@@ -74,6 +74,20 @@ def test_reinstall_backs_up_user_file_that_replaced_link(tmp_path):
     assert [b.read_text() for b in baks] == ["MINE"]
     assert "backing up" in r.stderr
     assert mine.is_symlink()
+
+    # Legacy layout: an older installer linked ~/AGENTS.md (an always-loaded
+    # leak). The next run backs up the old config, then removes the link.
+    legacy = home / "AGENTS.md"
+    legacy.symlink_to(INSTALL.parent / "AGENTS.md")
+    state = home / ".local" / "state" / "agentkit"
+    with open(state / "manifest.tsv", "a") as f:
+        f.write("%s\n" % legacy)
+    r = _run(home, "--tools=cursor")
+    assert not legacy.is_symlink()
+    backups = list((state / "backups").glob("*/AGENTS.md"))
+    assert len(backups) == 1 and backups[0].is_symlink()
+    _run(home, "--tools=cursor")  # idempotent: no second backup
+    assert len(list((state / "backups").iterdir())) == 1
 
 
 @posix_only
