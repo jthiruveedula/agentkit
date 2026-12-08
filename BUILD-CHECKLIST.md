@@ -138,3 +138,71 @@ open item from the baseline and gives its reason.
     verifies that no skill is listed twice (inventory row 12).
 11. **Listing-budget overflow.** Resolved by decision 2: one entry sits far
     below the cap. Scope 4 checks it live.
+
+Decisions 12–19 were made in Scope 1 under the same delegation.
+
+12. **Manifest schema.** `skills/manifest.json` has one entry per skill with
+    the brief's fields (`name`, `description`, `triggers`, `path`,
+    `tokens_est`, `version`) plus `on_demand` and the SKILL.md's `sha256`,
+    under a `schema` number, a `digest` and a do-not-edit notice. It is
+    canonical JSON (sorted keys, two-space indent, UTF-8, a trailing newline,
+    no timestamps), so the same sources always give the same bytes. It sits
+    at the root of `skills/`, never in `dist/`, so no installer copies it
+    into a host's skill folder. Whether packages ship it is a Scope 3 call.
+13. **Frontmatter defaults.** `on_demand` defaults to `true` and `triggers`
+    to an empty list, so every skill builds without edits. A value of the
+    wrong type fails the build. The 25-word trigger-focused description is
+    enforced in Scope 4, which migrates every skill's frontmatter; until
+    then `validate.py` keeps its 40–500 character rule. Field rules are in
+    [docs/on-demand/FRONTMATTER.md](docs/on-demand/FRONTMATTER.md).
+14. **`tokens_est`.** chars // 4 of the SKILL.md body, the text that loads
+    when the skill is invoked. It equals the harness's `body_tokens` for the
+    same skill (decision 1), checked skill by skill on the Scope 1 head.
+15. **Staleness.** `build.py` renders the manifest with the rest of the
+    generated tree, so the existing `build.py --check` CI step fails when a
+    SKILL.md changed without a rebuild. Each entry carries its SKILL.md's
+    sha256, so a body edit is caught as well as a frontmatter edit. The skill
+    count is never written by hand: it comes from `skills/*/SKILL.md` at
+    build time.
+16. **Fail closed.** `build.py --verify-manifest`, and `manifest.load()` for
+    the Scope 2 router, refuse a manifest that is missing, is not valid JSON,
+    has an unknown schema, fails its digest, has a malformed or duplicate
+    entry, resolves outside `skills/`, disagrees with a SKILL.md's sha256, or
+    lists a different set of skills from the one on disk. The CLI then prints
+    the repair command and exits 1. Nothing falls back to loading every
+    skill: a refused manifest loads zero skills. The build checks its own
+    output the same way, and CI runs the check on every OS in the test
+    matrix.
+17. **Signed index.** The digest shows the file is intact, not who made it:
+    anyone who can edit the file can recompute it. Authenticity comes from a
+    Sigstore keyless GitHub artifact attestation. A new `attest-manifest` CI
+    job runs after the test job passes and signs `skills/manifest.json` with
+    `actions/attest`, pinned by commit SHA. It runs on pushes to `main` and
+    on manual dispatches, never on pull requests, so only merged or
+    dispatched code is signed. It holds no keys or secrets. Consumers verify
+    with `gh attestation verify`, pinning the signing workflow and
+    `refs/heads/main`. Runs that `release.yml` dispatches on the
+    release-please branch skip the job: that copy is never signed, and a
+    failed signature there cannot block the release merge.
+18. **Copies from elsewhere.** The Scope 3 installer refuses a manifest from
+    outside the local checkout unless its attestation verifies. There is no
+    unsigned fallback. A local checkout is checked with `--verify-manifest`
+    alone, since its owner can edit the sources anyway.
+19. **Router architecture** (the brief's Scope 1 design sign-off; built in
+    Scope 2):
+    - The gateway classifies the lane on the raw message before any read.
+      G0 and G1 load nothing: no manifest, no skill.
+    - G2 and above read the manifest through `manifest.load()`. If it is
+      refused, the router loads zero skills, says why and prints the repair
+      command.
+    - Matching reads Tier 0 fields only (name, triggers, description), in
+      the brief's order: an explicit name, then the top trigger match, then
+      two strong matches (a third only when the user asks). No match loads
+      nothing.
+    - Candidates rank by score, then by name, so the same message and
+      manifest always give the same result.
+    - A skill never loads another skill. Cross-skill needs go back through
+      the router.
+    - Each decision appends one line to a local JSONL usage log: lane,
+      skills loaded, their summed `tokens_est`, and a sha256 hash of the
+      task. Raw prompt text is never logged.
