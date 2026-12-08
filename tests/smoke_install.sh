@@ -46,9 +46,9 @@ check "$STATE/home"
 if [ -n "$(find "$TMP_HOME/.claude/agents" -type f -o -type l 2>/dev/null)" ]; then
   echo "FAIL: --ondemand installed agents" >&2; fail=1
 fi
-backups=$(ls "$STATE/backups" 2>/dev/null | wc -l | tr -d ' ')
+backups=$(find "$STATE/backups" -mindepth 1 -maxdepth 1 2>/dev/null | wc -l | tr -d ' ')
 PATH="$SHIMS:$PATH" inst --ondemand
-[ "$(ls "$STATE/backups" 2>/dev/null | wc -l | tr -d ' ')" = "$backups" ] \
+[ "$(find "$STATE/backups" -mindepth 1 -maxdepth 1 2>/dev/null | wc -l | tr -d ' ')" = "$backups" ] \
   || { echo "FAIL: second --ondemand run made a backup" >&2; fail=1; }
 [ "$fail" = 0 ] || { echo "smoke test: ondemand assertions failed" >&2; exit 1; }
 echo "ondemand assertions passed"
