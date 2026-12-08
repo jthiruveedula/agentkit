@@ -52,8 +52,8 @@ LOG_VERSION = 1
 MAX_SKILLS = 2
 TRIGGER = 10.0  # score per trigger phrase found in the message
 NAME = 2.0  # weight of a skill-name word against a description word
-T_LOAD = 4.0  # least score that loads a skill
-T_STRONG = 6.0  # least score for a second skill, which must also reach
+T_LOAD = 6.0  # least score that loads a skill
+T_STRONG = 8.0  # least score for a second skill, which must also reach
 RATIO = 0.6  # this share of the top score
 CLIP = 8192  # a longer message routes on its head and tail
 ACK_MAX = 6  # most words in a greeting or acknowledgement
@@ -82,10 +82,10 @@ VERBS = (
     "export extract fan fix format generate humanise humanize implement "
     "improve install integrate lint load make measure merge migrate monitor "
     "move optimise optimize orchestrate plan plot polish profile publish push "
-    "refactor release remove rename render repair replace rewrite review "
-    "route run scaffold scan score set setup ship sketch spec split summarise "
-    "summarize sync test trace train translate tune update upgrade validate "
-    "verify visualise visualize write"
+    "refactor release remember remove rename render repair replace rewrite "
+    "review route run scaffold scan score set setup ship sketch spec split "
+    "summarise summarize sync test trace train translate tune turn update "
+    "upgrade validate verify visualise visualize write"
 )
 STOP = frozenset(
     "a an the and or but nor of to in on at by for from with without into "
