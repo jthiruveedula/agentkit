@@ -264,6 +264,50 @@ function Install-Claude {
         }
         Write-Log "  unlinked legacy CLAUDE.md -> AGENTS.md"
     }
+    if ($script:KitMode -eq "ondemand") { Invoke-ClaudeHooks "add" } else { Invoke-ClaudeHooks "remove" }
+}
+
+# Invoke-ClaudeHooks add|remove -- mirrors claude_hooks in install.sh. On-demand
+# Claude Code loads no skill listing, so the gateway runs as a SessionStart hook
+# and the router as a UserPromptSubmit hook in settings.json. router.py edits
+# that file: idempotent, it backs the file up under $StateDir\backups first and
+# refuses one it cannot parse. The hook command pins the python the gate ran.
+# Remove runs only when an agentkit hook is there, so -Full needs no python.
+function Invoke-ClaudeHooks([string]$Action) {
+    if ($script:Planning) { return }
+    $settings = Join-Path (Get-ClaudeBase) "settings.json"
+    $router = Join-Path $AgentkitHome "scripts\lib\router.py"
+    if ($Action -eq "remove") {
+        $raw = $null
+        if (Test-Path -LiteralPath $settings) { $raw = Get-Content -LiteralPath $settings -Raw -ErrorAction SilentlyContinue }
+        if (-not $raw -or -not [regex]::IsMatch($raw, 'scripts[/\\]+lib[/\\]+router\.py')) { return }
+    }
+    if ($DryRun) { Write-Log "  would $Action agentkit hooks: $settings"; return }
+    $py = Get-Command python -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $py) { $py = Get-Command python3 -ErrorAction SilentlyContinue | Select-Object -First 1 }
+    if (-not $py -or -not (Test-Path -LiteralPath $router)) {
+        if ($Action -eq "add") {
+            Write-Err "-OnDemand needs python and $router to register its hooks"
+            exit 1
+        }
+        Write-Warn "could not remove the agentkit hooks from $settings (needs python and $router); delete the entries that run scripts/lib/router.py yourself"
+        return
+    }
+    $backups = Join-Path $StateDir "backups"
+    if (-not (Test-Path -LiteralPath $backups)) { New-Item -ItemType Directory -Path $backups -Force | Out-Null }
+    $stamp = (Get-Date).ToUniversalTime().ToString("yyyyMMddTHHmmssZ")
+    # stderr is not redirected: under "Stop", Windows PowerShell turns a native
+    # command's redirected stderr into a terminating error.
+    $out = & $py.Source $router hooks $Action $settings --python $py.Source --backup-dir (Join-Path $backups $stamp)
+    if ($LASTEXITCODE -eq 0) {
+        foreach ($line in @($out)) { Write-Log "  $line" }
+        return
+    }
+    if ($Action -eq "add") {
+        Write-Err "on-demand hooks not registered, so nothing routes to the skills; fix $settings and re-run, or use -Full"
+        exit 1
+    }
+    Write-Warn "could not remove the agentkit hooks from $settings; delete the entries that run scripts/lib/router.py yourself"
 }
 
 # Copilot: VS Code reads ~/.copilot/instructions/**/*.instructions.md. The
@@ -348,6 +392,7 @@ function Install-Selected {
 }
 
 function Uninstall-All {
+    Invoke-ClaudeHooks "remove"
     if (-not (Test-Path $Manifest) -or (Get-Content $Manifest).Count -eq 0) {
         Write-Log "nothing to uninstall (no manifest at $Manifest)"
         return
@@ -799,6 +844,17 @@ for e in entries:
             exit 1
         }
     }
+    # Claude Code routes through hooks in settings.json: refuse before linking
+    # anything if that file cannot be parsed, rather than half-install.
+    $selected = @($Tools -split "," | ForEach-Object { $_.Trim() })
+    if (($selected -contains "claude") -and -not (Test-ClaudePluginEnabled)) {
+        $settings = Join-Path (Get-ClaudeBase) "settings.json"
+        & $py.Source (Join-Path $AgentkitHome "scripts\lib\router.py") hooks check $settings | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            Write-Err "-OnDemand registers its hooks in $settings, which cannot be parsed; fix it and re-run. Nothing was installed"
+            exit 1
+        }
+    }
 }
 
 # Resolve-Mode -- flag, else the saved $STATE\mode, else full.
@@ -835,7 +891,7 @@ if ($Version) { Show-Version; exit 0 }
 Resolve-Mode
 if ($Upgrade) { Invoke-Upgrade; exit 0 }
 
+if (-not $Tools) { $Tools = "claude,copilot,cursor,antigravity" }
 if ($KitMode -eq "ondemand") { Test-OnDemandGate }
 Initialize-State
-if (-not $Tools) { $Tools = "claude,copilot,cursor,antigravity" }
 Invoke-Install

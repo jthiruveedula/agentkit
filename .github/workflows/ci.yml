@@ -123,6 +123,13 @@ jobs:
           if (@(Get-ChildItem -Path (Join-Path $env:CLAUDE_HOME "agents") -Force -ErrorAction SilentlyContinue).Count -ne 0) {
             throw "-OnDemand installed agents"
           }
+          # The installer pins the python it resolved (python, else python3) in the hook command.
+          $py = Get-Command python -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $py) { $py = Get-Command python3 -ErrorAction SilentlyContinue | Select-Object -First 1 }
+          $py = $py.Source
+          $settings = Join-Path $env:CLAUDE_HOME "settings.json"
+          $hooks = python scripts\lib\router.py hooks check $settings --python $py
+          if ($hooks -ne "agentkit hooks: registered") { throw "-OnDemand did not register the hooks: $hooks" }
           $backups = @(Get-ChildItem -Path (Join-Path $state "backups") -ErrorAction SilentlyContinue).Count
           .\install.ps1 -OnDemand
           if ($LASTEXITCODE -ne 0) { throw "second install.ps1 -OnDemand failed ($LASTEXITCODE)" }
@@ -139,7 +146,13 @@ jobs:
           if (Test-Path (Join-Path $env:TEMP_HOME "AGENTS.md")) { throw "-Full linked ~\AGENTS.md" }
           if (Test-Path (Join-Path $state "index.json")) { throw "-Full left the ondemand index" }
           if ((Get-Content (Join-Path $state "mode") -Raw).Trim() -ne "full") { throw "mode is not full" }
+          $hooks = python scripts\lib\router.py hooks check $settings --python $py
+          if ($hooks -ne "agentkit hooks: not registered") { throw "-Full left the on-demand hooks: $hooks" }
+          .\install.ps1 -OnDemand
+          if ($LASTEXITCODE -ne 0) { throw "third install.ps1 -OnDemand failed ($LASTEXITCODE)" }
           .\install.ps1 -Uninstall
+          $hooks = python scripts\lib\router.py hooks check $settings --python $py
+          if ($hooks -ne "agentkit hooks: not registered") { throw "-Uninstall left the on-demand hooks: $hooks" }
           Write-Host "install.ps1 on-demand smoke test passed"
 
   lint:

@@ -17,6 +17,10 @@ inst() {
 }
 
 fail=0
+# hooks_state -- what router.py sees in the temp Claude settings.json.
+hooks_state() {
+  python3 "$REPO_ROOT/scripts/lib/router.py" hooks check "$TMP_HOME/.claude/settings.json"
+}
 check() {
   if [ ! -e "$1" ]; then
     echo "FAIL missing: $1" >&2
@@ -42,6 +46,8 @@ if [ -n "$(find "$TMP_HOME" -name copilot-instructions.md 2>/dev/null)" ]; then
 fi
 check "$STATE/index.json"
 check "$STATE/home"
+[ "$(hooks_state)" = "agentkit hooks: registered" ] \
+  || { echo "FAIL: --ondemand did not register the gateway and router hooks" >&2; fail=1; }
 [ "$(cat "$STATE/mode")" = ondemand ] || { echo "FAIL: mode is not ondemand" >&2; fail=1; }
 if [ -n "$(find "$TMP_HOME/.claude/agents" -type f -o -type l 2>/dev/null)" ]; then
   echo "FAIL: --ondemand installed agents" >&2; fail=1
@@ -67,6 +73,8 @@ check "$TMP_HOME/.gemini/antigravity/global_workflows/researcher.md"
 [ ! -e "$TMP_HOME/AGENTS.md" ] || { echo "FAIL: installer must not link ~/AGENTS.md" >&2; fail=1; }
 [ ! -e "$STATE/index.json" ] || { echo "FAIL: full mode left the ondemand index" >&2; fail=1; }
 [ "$(cat "$STATE/mode")" = full ] || { echo "FAIL: mode is not full" >&2; fail=1; }
+[ "$(hooks_state)" = "agentkit hooks: not registered" ] \
+  || { echo "FAIL: --full left the on-demand hooks in settings.json" >&2; fail=1; }
 
 [ "$fail" = 0 ] || { echo "smoke test: install assertions failed" >&2; exit 1; }
 echo "install assertions passed"
@@ -93,5 +101,12 @@ if [ -e "$TMP_HOME/.claude/skills/prompt-enhancer" ] || [ -e "$TMP_HOME/.copilot
   exit 1
 fi
 echo "uninstall assertions passed"
+
+echo "== smoke test: uninstall drops the on-demand hooks =="
+inst --ondemand >/dev/null
+inst uninstall >/dev/null
+[ "$(hooks_state)" = "agentkit hooks: not registered" ] \
+  || { echo "FAIL: uninstall left the on-demand hooks in settings.json" >&2; exit 1; }
+echo "hook removal passed"
 
 echo "SMOKE TEST OK"

@@ -577,3 +577,21 @@ Decisions 28–33 were made in Scope 3 under the same delegation.
     skill bodies in global config), `startup_budget` (always-on tokens per
     host over 667) and `double_listing`. They never rewrite files, and
     `--fix` leaves them alone.
+
+Decisions 34 onward were made in Scope 4 under the same delegation.
+
+34. **Hook wiring.** On-demand Claude Code lists no skills, so `--ondemand`
+    (`-OnDemand`) registers two hooks in `~/.claude/settings.json`:
+    `SessionStart` runs `router.py gateway` (no matcher, so startup, resume,
+    clear and compact all get Tier 0) and `UserPromptSubmit` runs
+    `router.py hook`. `router.py hooks add|remove|check` owns the edit: it is
+    idempotent, writes atomically, backs a changed file up to
+    `backups/<UTC time>/` and refuses a file it cannot parse. The gate runs
+    `check` before anything is linked. An entry is agentkit's when its
+    command runs `scripts/lib/router.py gateway|hook`, so a moved clone's
+    entries are replaced, not duplicated. `--full` and uninstall remove
+    them; a settings file the installer created is left as `{}` rather than
+    deleted. POSIX hooks run `python3`; Windows pins the absolute python the
+    gate verified. Copilot, Cursor and Antigravity have no prompt hook:
+    giving them a route is a Scope 5 prerequisite before on-demand becomes
+    the default.

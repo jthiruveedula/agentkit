@@ -293,6 +293,45 @@ install_claude() {
     fi
     log "  unlinked legacy CLAUDE.md -> AGENTS.md${bak:+ (restored $bak)}"
   fi
+  if [ "$KIT_MODE" = ondemand ]; then claude_hooks add; else claude_hooks remove; fi
+}
+
+# claude_hooks add|remove -- on-demand Claude Code loads no skill listing, so
+# the gateway runs as a SessionStart hook and the router as a UserPromptSubmit
+# hook in settings.json. router.py edits that file: idempotent, it backs the
+# file up under STATE/backups first and refuses one it cannot parse. Remove
+# runs only when an agentkit hook is there, so --full needs no python3.
+claude_hooks() {
+  [ "$PLANNING" = 1 ] && return 0
+  _settings="${CLAUDE_HOME:-$HOME/.claude}/settings.json"
+  _router="$AGENTKIT_HOME/scripts/lib/router.py"
+  if [ "$1" = remove ]; then
+    grep -q 'scripts/lib/router\.py' "$_settings" 2>/dev/null || return 0
+  fi
+  if [ "$DRY_RUN" = 1 ]; then
+    log "  would $1 agentkit hooks: $_settings"
+    return 0
+  fi
+  if [ ! -f "$_router" ] || ! command -v python3 >/dev/null 2>&1; then
+    if [ "$1" = add ]; then
+      err "--ondemand needs python3 and $_router to register its hooks"
+      exit 1
+    fi
+    warn "could not remove the agentkit hooks from $_settings (needs python3 and $_router); delete the entries that run scripts/lib/router.py yourself"
+    return 0
+  fi
+  mkdir -p "$MANIFEST_DIR/backups"
+  chmod 700 "$MANIFEST_DIR/backups"
+  if _out=$(python3 "$_router" hooks "$1" "$_settings" --backup-dir "$MANIFEST_DIR/backups/$(date -u +%Y%m%dT%H%M%SZ)" 2>&1); then
+    log "  $_out"
+    return 0
+  fi
+  if [ "$1" = add ]; then
+    err "$_out"
+    err "on-demand hooks not registered, so nothing routes to the skills; fix $_settings and re-run, or use --full"
+    exit 1
+  fi
+  warn "$_out"
 }
 
 # Copilot: VS Code reads ~/.copilot/instructions/**/*.instructions.md. The
@@ -521,6 +560,16 @@ PY
       exit 1
     fi
   fi
+  # Claude Code routes through hooks in settings.json: refuse before linking
+  # anything if that file cannot be parsed, rather than half-install.
+  if tool_selected claude && ! claude_plugin_enabled; then
+    _settings="${CLAUDE_HOME:-$HOME/.claude}/settings.json"
+    if ! _out=$(python3 "$AGENTKIT_HOME/scripts/lib/router.py" hooks check "$_settings" 2>&1); then
+      err "$_out"
+      err "--ondemand registers its hooks in $_settings, which cannot be parsed; fix it and re-run. Nothing was installed"
+      exit 1
+    fi
+  fi
 }
 
 # do_attest -- explicit, network allowed: verify skills/manifest.json's Sigstore
@@ -624,6 +673,7 @@ do_upgrade() {
 }
 
 do_uninstall() {
+  claude_hooks remove
   [ -s "$MANIFEST" ] || { log "nothing to uninstall (no manifest at $MANIFEST)"; return 0; }
   while IFS= read -r path; do
     [ -e "$path" ] || [ -L "$path" ] || continue
@@ -899,7 +949,7 @@ esac
 resolve_mode
 if [ "$ACTION" = upgrade ]; then do_upgrade; exit 0; fi
 
+TOOLS=${TOOLS:-claude,copilot,cursor,antigravity}
 if [ "$KIT_MODE" = ondemand ]; then ondemand_gate; fi
 init_state
-TOOLS=${TOOLS:-claude,copilot,cursor,antigravity}
 run_install

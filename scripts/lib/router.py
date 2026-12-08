@@ -32,6 +32,12 @@ $AGENTKIT_USAGE_LOG, else $AGENTKIT_DATA_DIR/usage.jsonl, else
   router.py need "<need>"       one skill for a need found mid-task
   router.py hook                Claude Code UserPromptSubmit hook (stdin)
   router.py gateway             print the always-on gateway text
+  router.py hooks add|remove|check SETTINGS [--python CMD] [--backup-dir DIR]
+                                register (or drop) the gateway as a
+                                SessionStart hook and the router as a
+                                UserPromptSubmit hook in a Claude Code
+                                settings.json; idempotent, backs up first,
+                                refuses a file it cannot parse
   router.py --selftest
 
 Stdlib only, Python 3.8+.
@@ -121,8 +127,12 @@ REFUSED = (
     "loaded. Work without skills and tell the user to run: %s"
 )
 USAGE = (
-    'usage: router.py route "<message>" | need "<need>" | hook | gateway | --selftest'
+    'usage: router.py route "<message>" | need "<need>" | hook | gateway'
+    " | hooks add|remove|check SETTINGS [--python CMD] [--backup-dir DIR]"
+    " | --selftest"
 )
+HOOK_EVENTS = (("SessionStart", "gateway"), ("UserPromptSubmit", "hook"))
+OURS_RE = re.compile(r'scripts[/\\]lib[/\\]router\.py"?\s+(?:gateway|hook)\s*$')
 
 
 def _warn(message):
@@ -405,6 +415,186 @@ def gateway_text():
     return GATEWAY.replace("{router}", ROUTER)
 
 
+class SettingsError(ValueError):
+    """A settings.json the hooks command will not touch."""
+
+
+def _ours(handler):
+    return isinstance(handler, dict) and bool(
+        OURS_RE.search(str(handler.get("command", "")))
+    )
+
+
+def _handler(python, action):
+    # Claude Code runs a hook through a shell (Git Bash on Windows): forward
+    # slashes survive every shell, and any path beyond plain name characters
+    # is quoted.
+    python = python.replace("\\", "/")
+    if not re.match(r"^[\w./:-]+$", python) and not python.startswith('"'):
+        python = '"%s"' % python
+    command = '%s "%s" %s' % (python, ROUTER.replace("\\", "/"), action)
+    return {"type": "command", "command": command, "timeout": 10}
+
+
+def _wanted(python):
+    return sorted(
+        (event, json.dumps(_handler(python, action), sort_keys=True))
+        for event, action in HOOK_EVENTS
+    )
+
+
+def _groups(data):
+    hooks = data.get("hooks")
+    for event, groups in hooks.items() if isinstance(hooks, dict) else ():
+        for group in groups if isinstance(groups, list) else ():
+            handlers = group.get("hooks") if isinstance(group, dict) else None
+            if isinstance(handlers, list):
+                yield event, handlers
+
+
+def _registered(data):
+    return sorted(
+        (event, json.dumps(h, sort_keys=True))
+        for event, handlers in _groups(data)
+        for h in handlers
+        if _ours(h)
+    )
+
+
+def _load_settings(path):
+    """The settings as a dict, {} when absent; refuses a shape it cannot edit."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+    except FileNotFoundError:
+        return {}
+    try:
+        data = json.loads(text) if text.strip() else {}
+    except ValueError as exc:
+        raise SettingsError("not valid JSON (%s)" % exc)
+    if not isinstance(data, dict):
+        raise SettingsError("the top level is not an object")
+    hooks = data.get("hooks", {})
+    if not isinstance(hooks, dict):
+        raise SettingsError('"hooks" is not an object')
+    for event, _ in HOOK_EVENTS:
+        if not isinstance(hooks.get(event, []), list):
+            raise SettingsError('"hooks.%s" is not a list' % event)
+    return data
+
+
+def _strip_ours(data):
+    """A copy without agentkit router handlers; drops only what that empties."""
+    data = json.loads(json.dumps(data))
+    hooks = data.get("hooks")
+    if not isinstance(hooks, dict):
+        return data
+    emptied = False
+    for event in list(hooks):
+        groups = hooks[event]
+        if not isinstance(groups, list):
+            continue
+        kept = []
+        for group in groups:
+            handlers = group.get("hooks") if isinstance(group, dict) else None
+            if not isinstance(handlers, list) or not any(map(_ours, handlers)):
+                kept.append(group)
+                continue
+            rest = [h for h in handlers if not _ours(h)]
+            if rest:
+                kept.append(dict(group, hooks=rest))
+        if groups and not kept:
+            del hooks[event]
+            emptied = True
+        else:
+            hooks[event] = kept
+    if emptied and not hooks:
+        del data["hooks"]
+    return data
+
+
+def _write_settings(path, data, backup_dir):
+    """Back up (when asked), then replace atomically, keeping the file mode."""
+    import shutil
+    import tempfile
+
+    target = os.path.realpath(path)  # a symlinked settings.json stays a link
+    folder = os.path.dirname(target)
+    try:
+        mode = os.stat(target).st_mode & 0o777
+    except FileNotFoundError:
+        mode = None
+    if mode is not None and backup_dir:
+        os.makedirs(backup_dir, mode=0o700, exist_ok=True)
+        os.chmod(backup_dir, 0o700)
+        name = os.path.basename(target)
+        dest, n = os.path.join(backup_dir, name), 0
+        while os.path.lexists(dest):
+            n += 1
+            dest = os.path.join(backup_dir, "%s.%d" % (name, n))
+        shutil.copy2(target, dest)
+    os.makedirs(folder, mode=0o700, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=".agentkit-", suffix=".tmp", dir=folder)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(data, fh, indent=2, ensure_ascii=False)
+            fh.write("\n")
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.chmod(tmp, 0o600 if mode is None else mode)
+        os.replace(tmp, target)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def hooks_main(action, path, opts):
+    """hooks add|remove|check: 0 done or unchanged, 2 refused (nothing written)."""
+    python, backup_dir = "python3", None
+    while opts:
+        if len(opts) < 2 or opts[0] not in ("--python", "--backup-dir"):
+            print(USAGE, file=sys.stderr)
+            return 2
+        if opts[0] == "--python":
+            python = opts[1]
+        else:
+            backup_dir = opts[1]
+        opts = opts[2:]
+    try:
+        data = _load_settings(path)
+        if action == "check":
+            have = _registered(data)
+            state = "registered" if have == _wanted(python) else "not registered"
+            print(
+                "agentkit hooks: %s"
+                % ("stale" if have and state != "registered" else state)
+            )
+            return 0
+        if action == "add":
+            new = data if _registered(data) == _wanted(python) else _strip_ours(data)
+            if new is not data:
+                for event, act in HOOK_EVENTS:
+                    group = {"hooks": [_handler(python, act)]}
+                    new.setdefault("hooks", {}).setdefault(event, []).append(group)
+        else:
+            new = _strip_ours(data)
+        if new == data:
+            print("agentkit hooks: %s unchanged" % path)
+            return 0
+        _write_settings(path, new, backup_dir)
+    except (OSError, SettingsError) as exc:
+        _warn("%s refused: %s; nothing written" % (path, exc))
+        return 2
+    print(
+        "agentkit hooks: %s %s"
+        % ("added to" if action == "add" else "removed from", path)
+    )
+    return 0
+
+
 def _p95(fn, runs=200):
     times = []
     for _ in range(runs):
@@ -630,6 +820,98 @@ def selftest():
             )
 
         check("gateway text within 166 tokens", len(gateway_text()) // 4 <= 166)
+
+        hk = tmp / "hooks"
+        hk.mkdir()
+        sp, bk = hk / "settings.json", str(hk / "backups")
+        want = _wanted("python3")
+
+        def hooks_run(*args):
+            quiet = io.StringIO()
+            with contextlib.redirect_stdout(quiet), contextlib.redirect_stderr(quiet):
+                return main(["hooks"] + [str(a) for a in args])
+
+        def saved(path=sp):
+            return json.loads(Path(path).read_text(encoding="utf-8"))
+
+        check(
+            "hooks add creates settings with both hooks",
+            hooks_run("add", sp, "--backup-dir", bk) == 0
+            and _registered(saved()) == want,
+        )
+        if os.name != "nt":
+            check(
+                "new settings file is 0600", os.stat(str(sp)).st_mode & 0o777 == 0o600
+            )
+        first = sp.read_bytes()
+        check(
+            "hooks add is idempotent, no backup of a new file",
+            hooks_run("add", sp, "--backup-dir", bk) == 0
+            and sp.read_bytes() == first
+            and not os.path.exists(bk),
+        )
+        stale = {
+            "model": "keep",
+            "hooks": {
+                "UserPromptSubmit": [
+                    {
+                        "hooks": [
+                            {
+                                "type": "command",
+                                "command": 'python3 "/old/kit/scripts/lib/router.py" hook',
+                            },
+                            {"type": "command", "command": "echo keep"},
+                        ]
+                    }
+                ],
+                "Stop": [{"hooks": [{"type": "command", "command": "echo stop"}]}],
+            },
+        }
+        sp.write_text(json.dumps(stale), encoding="utf-8")
+        hooks_run("add", sp, "--backup-dir", bk)
+        got = saved()
+        commands = [
+            h.get("command") for _, hs in _groups(got) for h in hs if not _ours(h)
+        ]
+        check(
+            "hooks add replaces a stale path, keeps the rest",
+            _registered(got) == want
+            and got["model"] == "keep"
+            and sorted(commands) == ["echo keep", "echo stop"],
+        )
+        check("hooks back up only a file they change", len(os.listdir(bk)) == 1)
+        hooks_run("remove", sp)
+        got = saved()
+        check(
+            "hooks remove drops only its own entries",
+            _registered(got) == []
+            and "SessionStart" not in got["hooks"]
+            and got["hooks"]["Stop"] == stale["hooks"]["Stop"]
+            and [h["command"] for _, hs in _groups(got) for h in hs]
+            == ["echo keep", "echo stop"],
+        )
+        sp.write_text("{not json", encoding="utf-8")
+        check(
+            "hooks refuse bad JSON and write nothing",
+            hooks_run("add", sp) == 2
+            and hooks_run("check", sp) == 2
+            and sp.read_text(encoding="utf-8") == "{not json",
+        )
+        if os.name != "nt":
+            real, link = hk / "real.json", hk / "link.json"
+            real.write_text("{}", encoding="utf-8")
+            os.symlink(str(real), str(link))
+            hooks_run("add", link)
+            check(
+                "hooks write through a symlinked settings.json",
+                link.is_symlink() and _registered(saved(real)) == want,
+            )
+        win = _handler("C:\\Program Files\\Python312\\python.exe", "hook")["command"]
+        check(
+            "hook command quotes a Windows python, forward slashes",
+            win.startswith('"C:/Program Files/Python312/python.exe" "')
+            and "\\" not in win,
+        )
         real = decide("use pr-review on this diff")
         check("real manifest loads", real["refused"] == "")
         check("explicit name on the real manifest", real["skills"] == ["pr-review"])
@@ -662,6 +944,8 @@ def main(argv):
     if argv == ["gateway"]:
         print(gateway_text())
         return 0
+    if len(argv) >= 3 and argv[0] == "hooks" and argv[1] in ("add", "remove", "check"):
+        return hooks_main(argv[1], argv[2], argv[3:])
     if argv == ["hook"]:
         try:
             out = hook_output(sys.stdin.buffer.read().decode("utf-8", "replace"))
