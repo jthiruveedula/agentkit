@@ -102,6 +102,43 @@ jobs:
           }
           Write-Host "install.ps1 smoke test passed"
 
+          # -OnDemand / -Full, all hosts redirected into the temp profile.
+          $env:CLAUDE_HOME = Join-Path $env:TEMP_HOME ".claude"
+          $env:COPILOT_HOME = Join-Path $env:TEMP_HOME ".copilot"
+          $env:CURSOR_HOME = Join-Path $env:TEMP_HOME ".cursor"
+          $env:ANTIGRAVITY_HOME = Join-Path $env:TEMP_HOME ".gemini"
+          $state = Join-Path $env:LOCALAPPDATA "agentkit"
+          .\install.ps1 -OnDemand
+          if ($LASTEXITCODE -ne 0) { throw "install.ps1 -OnDemand failed ($LASTEXITCODE)" }
+          if (Test-Path (Join-Path $env:TEMP_HOME "AGENTS.md")) { throw "-OnDemand linked ~\AGENTS.md" }
+          if (Get-ChildItem -Path $env:TEMP_HOME -Recurse -Force -Filter copilot-instructions.md -ErrorAction SilentlyContinue) {
+            throw "-OnDemand linked copilot-instructions.md"
+          }
+          if (-not (Test-Path (Join-Path $state "index.json"))) { throw "-OnDemand wrote no index.json" }
+          if (-not (Test-Path (Join-Path $state "home"))) { throw "-OnDemand wrote no home file" }
+          if ((Get-Content (Join-Path $state "mode") -Raw).Trim() -ne "ondemand") { throw "mode is not ondemand" }
+          if (@(Get-ChildItem -Path (Join-Path $env:CLAUDE_HOME "agents") -Force -ErrorAction SilentlyContinue).Count -ne 0) {
+            throw "-OnDemand installed agents"
+          }
+          $backups = @(Get-ChildItem -Path (Join-Path $state "backups") -ErrorAction SilentlyContinue).Count
+          .\install.ps1 -OnDemand
+          if ($LASTEXITCODE -ne 0) { throw "second install.ps1 -OnDemand failed ($LASTEXITCODE)" }
+          if (@(Get-ChildItem -Path (Join-Path $state "backups") -ErrorAction SilentlyContinue).Count -ne $backups) {
+            throw "second -OnDemand run made a backup"
+          }
+          .\install.ps1 -Full
+          if ($LASTEXITCODE -ne 0) { throw "install.ps1 -Full failed ($LASTEXITCODE)" }
+          foreach ($f in @(".claude\skills\prompt-enhancer\SKILL.md", ".claude\agents\researcher.md",
+              ".cursor\rules\prompt-enhancer.mdc", ".copilot\instructions\prompt-enhancer.instructions.md",
+              ".gemini\config\rules\prompt-enhancer.md", ".gemini\antigravity\global_workflows\researcher.md")) {
+            if (-not (Test-Path (Join-Path $env:TEMP_HOME $f))) { throw "-Full did not create $f" }
+          }
+          if (Test-Path (Join-Path $env:TEMP_HOME "AGENTS.md")) { throw "-Full linked ~\AGENTS.md" }
+          if (Test-Path (Join-Path $state "index.json")) { throw "-Full left the ondemand index" }
+          if ((Get-Content (Join-Path $state "mode") -Raw).Trim() -ne "full") { throw "mode is not full" }
+          .\install.ps1 -Uninstall
+          Write-Host "install.ps1 on-demand smoke test passed"
+
   lint:
     name: lint
     runs-on: ubuntu-latest
