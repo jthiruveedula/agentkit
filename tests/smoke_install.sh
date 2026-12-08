@@ -8,10 +8,13 @@ REPO_ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 TMP_HOME=$(mktemp -d)
 trap 'rm -rf "$TMP_HOME"' EXIT
 
-echo "== smoke test: installing into $TMP_HOME =="
-HOME="$TMP_HOME" XDG_STATE_HOME="$TMP_HOME/.local/state" CLAUDE_HOME="$TMP_HOME/.claude" \
-  CURSOR_HOME="$TMP_HOME/.cursor" ANTIGRAVITY_HOME="$TMP_HOME/.antigravity" \
-  "$REPO_ROOT/install.sh" --tools=claude,cursor,antigravity
+STATE="$TMP_HOME/.local/state/agentkit"
+# inst ARGS... -- run the installer against the temp $HOME.
+inst() {
+  HOME="$TMP_HOME" XDG_STATE_HOME="$TMP_HOME/.local/state" CLAUDE_HOME="$TMP_HOME/.claude" \
+    COPILOT_HOME="$TMP_HOME/.copilot" CURSOR_HOME="$TMP_HOME/.cursor" \
+    ANTIGRAVITY_HOME="$TMP_HOME/.gemini" "$REPO_ROOT/install.sh" "$@"
+}
 
 fail=0
 check() {
@@ -21,20 +24,55 @@ check() {
   fi
 }
 
+echo "== smoke test: --ondemand with every network tool shimmed to fail =="
+SHIMS="$TMP_HOME.shims"
+SHIM_LOG="$TMP_HOME.shim.log"
+mkdir -p "$SHIMS"
+: > "$SHIM_LOG"
+for t in git curl wget gh npm pip; do
+  printf '#!/bin/sh\necho %s >> "%s"\nexit 1\n' "$t" "$SHIM_LOG" > "$SHIMS/$t"
+  chmod +x "$SHIMS/$t"
+done
+trap 'rm -rf "$TMP_HOME" "$SHIMS" "$SHIM_LOG"' EXIT
+PATH="$SHIMS:$PATH" inst --ondemand
+[ ! -s "$SHIM_LOG" ] || { echo "FAIL: --ondemand ran a network tool: $(cat "$SHIM_LOG")" >&2; fail=1; }
+[ ! -e "$TMP_HOME/AGENTS.md" ] || { echo "FAIL: ~/AGENTS.md linked" >&2; fail=1; }
+if [ -n "$(find "$TMP_HOME" -name copilot-instructions.md 2>/dev/null)" ]; then
+  echo "FAIL: copilot-instructions.md linked" >&2; fail=1
+fi
+check "$STATE/index.json"
+check "$STATE/home"
+[ "$(cat "$STATE/mode")" = ondemand ] || { echo "FAIL: mode is not ondemand" >&2; fail=1; }
+if [ -n "$(find "$TMP_HOME/.claude/agents" -type f -o -type l 2>/dev/null)" ]; then
+  echo "FAIL: --ondemand installed agents" >&2; fail=1
+fi
+backups=$(find "$STATE/backups" -mindepth 1 -maxdepth 1 2>/dev/null | wc -l | tr -d ' ')
+PATH="$SHIMS:$PATH" inst --ondemand
+[ "$(find "$STATE/backups" -mindepth 1 -maxdepth 1 2>/dev/null | wc -l | tr -d ' ')" = "$backups" ] \
+  || { echo "FAIL: second --ondemand run made a backup" >&2; fail=1; }
+[ "$fail" = 0 ] || { echo "smoke test: ondemand assertions failed" >&2; exit 1; }
+echo "ondemand assertions passed"
+
+echo "== smoke test: installing into $TMP_HOME =="
+inst --full --tools=claude,copilot,cursor,antigravity
+
 [ -e "$TMP_HOME/.claude/CLAUDE.md" ] && { echo "FAIL: installer must not create ~/.claude/CLAUDE.md" >&2; fail=1; }
 check "$TMP_HOME/.claude/skills/prompt-enhancer/SKILL.md"
 check "$TMP_HOME/.claude/agents/researcher.md"
 check "$TMP_HOME/.cursor/rules/prompt-enhancer.mdc"
-check "$TMP_HOME/AGENTS.md"
-check "$TMP_HOME/.antigravity/rules/prompt-enhancer.md"
+check "$TMP_HOME/.copilot/instructions/prompt-enhancer.instructions.md"
+check "$TMP_HOME/.copilot/instructions/_prompt-enhancer"
+check "$TMP_HOME/.gemini/config/rules/prompt-enhancer.md"
+check "$TMP_HOME/.gemini/antigravity/global_workflows/researcher.md"
+[ ! -e "$TMP_HOME/AGENTS.md" ] || { echo "FAIL: installer must not link ~/AGENTS.md" >&2; fail=1; }
+[ ! -e "$STATE/index.json" ] || { echo "FAIL: full mode left the ondemand index" >&2; fail=1; }
+[ "$(cat "$STATE/mode")" = full ] || { echo "FAIL: mode is not full" >&2; fail=1; }
 
 [ "$fail" = 0 ] || { echo "smoke test: install assertions failed" >&2; exit 1; }
 echo "install assertions passed"
 
 echo "== smoke test: idempotent re-install =="
-HOME="$TMP_HOME" XDG_STATE_HOME="$TMP_HOME/.local/state" CLAUDE_HOME="$TMP_HOME/.claude" \
-  CURSOR_HOME="$TMP_HOME/.cursor" ANTIGRAVITY_HOME="$TMP_HOME/.antigravity" \
-  "$REPO_ROOT/install.sh" --tools=claude,cursor,antigravity
+inst --tools=claude,copilot,cursor,antigravity
 # manifest must not have grown duplicate entries
 manifest="$TMP_HOME/.local/state/agentkit/manifest.tsv"
 dupes=$(sort "$manifest" | uniq -d | wc -l | tr -d ' ')
@@ -42,16 +80,15 @@ dupes=$(sort "$manifest" | uniq -d | wc -l | tr -d ' ')
 echo "idempotent re-install passed"
 
 echo "== smoke test: version (read-only, no upgrade) =="
-HOME="$TMP_HOME" XDG_STATE_HOME="$TMP_HOME/.local/state" CLAUDE_HOME="$TMP_HOME/.claude" \
-  "$REPO_ROOT/install.sh" version
+inst version
 echo "version command passed"
 
 echo "== smoke test: uninstall =="
-HOME="$TMP_HOME" XDG_STATE_HOME="$TMP_HOME/.local/state" CLAUDE_HOME="$TMP_HOME/.claude" \
-  CURSOR_HOME="$TMP_HOME/.cursor" ANTIGRAVITY_HOME="$TMP_HOME/.antigravity" \
-  "$REPO_ROOT/install.sh" uninstall
+inst uninstall
 
-if [ -e "$TMP_HOME/.claude/skills/prompt-enhancer" ] || [ -e "$TMP_HOME/AGENTS.md" ]; then
+if [ -e "$TMP_HOME/.claude/skills/prompt-enhancer" ] || [ -e "$TMP_HOME/.copilot/instructions/prompt-enhancer.instructions.md" ] \
+  || [ -e "$TMP_HOME/.cursor/rules/prompt-enhancer.mdc" ] || [ -e "$TMP_HOME/.gemini/config/rules/prompt-enhancer.md" ] \
+  || [ -e "$TMP_HOME/AGENTS.md" ]; then
   echo "FAIL: uninstall left files behind" >&2
   exit 1
 fi

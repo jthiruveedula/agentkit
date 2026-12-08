@@ -36,9 +36,9 @@ This symlinks `dist/<tool>/...` into:
 | Tool | Target |
 |---|---|
 | Claude Code | `~/.claude/skills/*`, `~/.claude/agents/*.md` |
-| Copilot | VS Code user prompts dir + `copilot-instructions.md` |
-| Cursor | `~/.cursor/rules/*.mdc`, `~/AGENTS.md` |
-| Antigravity | `~/.antigravity/rules/*.md`, `~/.antigravity/workflows/*.md` |
+| Copilot | `~/.copilot/instructions/*.instructions.md` |
+| Cursor | `~/.cursor/rules/*.mdc` |
+| Antigravity | `~/.gemini/config/rules/*.md`, `~/.gemini/antigravity/global_workflows/*.md` |
 
 Any pre-existing file at those paths that this installer didn't create is
 backed up to `<file>.bak.<timestamp>`, never overwritten silently.

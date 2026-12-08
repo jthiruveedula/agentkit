@@ -6,6 +6,7 @@ $HOME -- explicit tmp home paths are passed everywhere.
 """
 
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -152,14 +153,74 @@ def test_tool_bases_keys_and_claude_home_override(tmp_path):
 
 
 def test_tool_bases_darwin_copilot_path(tmp_path):
-    darwin = doctor.tool_bases(tmp_path, "darwin", {})
-    linux = doctor.tool_bases(tmp_path, "linux", {})
-    # Darwin uses a platform-specific copilot path.
-    assert darwin["copilot"] != linux["copilot"]
-    assert darwin["copilot"].is_absolute()
+    bases = doctor.tool_bases(tmp_path, "darwin", {})
+    assert bases["copilot"] == tmp_path / ".copilot"
+    assert bases["antigravity"] == tmp_path / ".gemini"
+    over = doctor.tool_bases(tmp_path, "linux", {"COPILOT_HOME": "/x/c"})
+    assert over["copilot"] == Path("/x/c")
+    # The legacy VS Code user dir is platform-specific.
+    darwin = doctor.legacy_copilot_user_dir(tmp_path, "darwin")
+    linux = doctor.legacy_copilot_user_dir(tmp_path, "linux")
+    assert darwin != linux
+    assert darwin.is_absolute()
 
 
-def test_expected_install_dests_shape(tmp_path):
+def _fake_repo(repo: Path) -> None:
+    """Tiny repo: skills alpha (Tier 0) and beta, with dist/ and a manifest."""
+    for n, body in (
+        ("alpha", "# Alpha\n\nAlpha does one very specific thing for the tests.\n"),
+        (
+            "beta",
+            "# Beta\n\nb1\nb2\nb3 is a longer line to pass the fingerprint floor\n",
+        ),
+    ):
+        d = repo / "skills" / n
+        d.mkdir(parents=True)
+        (d / "SKILL.md").write_text(
+            "---\nname: %s\ndescription: %s skill\n---\n%s" % (n, n, body)
+        )
+        meta = "---\nname: %s\ndescription: %s skill\n---\nbody\n" % (n, n)
+        (repo / "dist" / "claude" / "skills" / n).mkdir(parents=True)
+        (repo / "dist" / "claude" / "skills" / n / "SKILL.md").write_text(meta)
+        for sub, ext in (
+            ("copilot/instructions", ".instructions.md"),
+            ("cursor/rules", ".mdc"),
+            ("antigravity/rules", ".md"),
+        ):
+            f = repo / "dist" / sub / (n + ext)
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(meta)
+    _make_skill(repo, "gamma")  # no frontmatter, tiny body: no fingerprint
+    (repo / "dist/copilot/instructions/_alpha").mkdir()
+    agent = repo / "dist/claude/agents/ag.md"
+    agent.parent.mkdir(parents=True)
+    agent.write_text("---\nname: ag\ndescription: d\ntools: [Read, Bash]\n---\nx\n")
+    wf = repo / "dist/antigravity/workflows/ag.md"
+    wf.parent.mkdir(parents=True)
+    wf.write_text("---\nname: ag\ndescription: d\n---\nx\n")
+    entries = [
+        {"name": "alpha", "on_demand": False},
+        {"name": "beta", "on_demand": True},
+    ]
+    (repo / "skills" / "manifest.json").write_text(json.dumps({"entries": entries}))
+    for rel in ("measure_startup_tokens.py", "lib"):
+        src = REPO_ROOT / "scripts" / rel
+        dst = repo / "scripts" / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        if src.is_dir():
+            shutil.copytree(src, dst, ignore=shutil.ignore_patterns("__pycache__"))
+        else:
+            shutil.copy(src, dst)
+
+
+def _link_all(dests) -> None:
+    for pairs in dests.values():
+        for dest, src in pairs:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.symlink_to(src)
+
+
+def test_expected_install_dests_shape(tmp_path, monkeypatch):
     repo = tmp_path / "repo"
     repo.mkdir()
     home = tmp_path / "home"
@@ -171,6 +232,96 @@ def test_expected_install_dests_shape(tmp_path):
         for src, dest in pairs:
             assert isinstance(src, Path) and isinstance(dest, Path)
             assert dest.is_absolute()
+
+    # Layout, mode and plugin awareness on a synthetic repo and HOME.
+    _fake_repo(repo)
+    for var in ("CLAUDE_HOME", "COPILOT_HOME", "CURSOR_HOME", "ANTIGRAVITY_HOME"):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("XDG_STATE_HOME", str(home / "state"))
+    state = home / "state" / "agentkit"
+    state.mkdir(parents=True)
+    penv = {"XDG_STATE_HOME": str(home / "state")}
+
+    def counts():
+        d = doctor.expected_install_dests(repo, home, "linux", penv)
+        return {t: len(p) for t, p in d.items()}
+
+    full = doctor.expected_install_dests(repo, home, "linux", penv)
+    assert counts() == {"claude": 3, "copilot": 3, "cursor": 2, "antigravity": 3}
+    names = {t: {d.relative_to(home).as_posix() for d, _ in p} for t, p in full.items()}
+    assert ".claude/agents/ag.md" in names["claude"]
+    assert ".copilot/instructions/_alpha" in names["copilot"]
+    assert ".cursor/rules/beta.mdc" in names["cursor"]
+    assert ".gemini/config/rules/alpha.md" in names["antigravity"]
+    assert ".gemini/antigravity/global_workflows/ag.md" in names["antigravity"]
+
+    (state / "mode").write_text("bogus\n")
+    assert doctor.read_mode(state) == "full"
+    (state / "mode").write_text("ondemand\n")
+    assert doctor.read_mode(state) == "ondemand"
+    assert counts() == {"claude": 1, "copilot": 2, "cursor": 1, "antigravity": 1}
+    (repo / "skills" / "manifest.json").write_text("{not json")
+    assert doctor.tier0_names(repo) == set()
+    assert counts() == {"claude": 0, "copilot": 0, "cursor": 0, "antigravity": 0}
+    (state / "mode").unlink()
+
+    # Plugin enabled drops every Claude dest; other keys/values do not count.
+    claude = home / ".claude"
+    claude.mkdir()
+    settings = claude / "settings.json"
+    for text, enabled in (
+        ("{broken", False),
+        ("[]", False),
+        ('{"enabledPlugins": []}', False),
+        ('{"enabledPlugins": {"agentkit@x": false, "other@x": true}}', False),
+        ('{"enabledPlugins": {"agentkit@x": true}}', True),
+    ):
+        settings.write_text(text)
+        assert doctor.plugin_enabled(claude) is enabled
+    assert counts()["claude"] == 0 and counts()["cursor"] == 2
+
+    # Report-only checks (global_config, startup_budget, double_listing).
+    monkeypatch.setattr(doctor.Path, "home", classmethod(lambda cls: home))
+    monkeypatch.setattr(doctor.platform, "system", lambda: "Linux")
+    settings.unlink()
+    assert doctor.check_double_listing(repo).status == "pass"
+    _link_all(doctor.expected_install_dests(repo, home, "linux", penv))
+    assert doctor.check_global_config(repo).status == "pass"
+    ok = doctor.check_startup_budget(repo)
+    assert ok.status == "pass" and "claude=" in ok.message
+    monkeypatch.setattr(doctor, "STARTUP_BUDGET_TOKENS", 10)
+    over = doctor.check_startup_budget(repo, fix=True)
+    assert over.status == "warn" and "over budget: claude" in over.message
+    assert "--ondemand" in over.remediation
+    monkeypatch.setattr(doctor, "STARTUP_BUDGET_TOKENS", 667)
+    shutil.rmtree(repo / "scripts")
+    assert doctor.check_startup_budget(repo).status == "pass"
+
+    settings.write_text('{"enabledPlugins": {"agentkit@m": true}}')
+    dbl = doctor.check_double_listing(repo, fix=True)
+    assert dbl.status == "warn" and "skills/alpha" in dbl.message
+    assert (claude / "skills" / "alpha").is_symlink()  # report only
+    for sub in ("skills", "agents"):
+        for p in (claude / sub).iterdir():
+            p.unlink()
+    assert doctor.check_double_listing(repo).status == "pass"
+    shutil.rmtree(claude / "agents")
+    assert doctor.check_double_listing(repo).status == "pass"
+
+    (claude / "CLAUDE.md").write_text(
+        "## Skill catalog\n" + "Alpha does one very specific thing for the tests."
+    )
+    (home / "AGENTS.md").symlink_to(repo / "skills" / "alpha" / "SKILL.md")
+    gc = doctor.check_global_config(repo, fix=True)
+    assert gc.status == "warn"
+    assert "contains the skill catalog" in gc.message
+    assert "symlink into the repo" in gc.message
+    (claude / "CLAUDE.md").write_text(
+        (repo / "skills/beta/SKILL.md").read_text().split("---\n")[-1]
+    )
+    gc = doctor.check_global_config(repo)
+    assert "skill bodies: beta" in gc.message
 
 
 def test_classify_dest(tmp_path):

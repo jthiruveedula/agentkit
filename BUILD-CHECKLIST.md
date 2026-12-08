@@ -15,7 +15,7 @@ blocker.
 | 0 | Baseline + audit | Done, pushed | Harness `56e7287`; `docs/on-demand/baseline.json` and `BASELINE.md` `df43257`. See the [Scope 0 record](#scope-0-record) |
 | 1 | Manifest + generator + CI staleness check | Done, pushed | `fd00276` (manifest module and generator), `83ec380` (frontmatter spec, decisions 12–19), `462d48c` (CI verify step, attest job). See the [Scope 1 record](#scope-1-record) |
 | 2 | Router + tier loading | Done, pushed | `e2518b1` (router, hook, usage log, one-preload cap, CI selftest step), `e7b9e44` (threshold calibration); decisions 20–27. See the [Scope 2 record](#scope-2-record) |
-| 3 | Installer + setup guardian | Not started | Decisions 4, 5 and 10: leak paths, host checks and Tier-2 reachability (baseline inventory rows 6–12); one install path per host |
+| 3 | Installer + setup guardian | Done, pushed | `2230207` (guardian checks), `6ec2664` (installer `--ondemand`, manifest gate, `attest`, leak migration), `6ddfdcd` (`install.ps1` parity, Windows CI smoke), `fdde5e2` (wheel installer sync), `72edbfd` (smoke ShellCheck fix). See the [Scope 3 record](#scope-3-record) |
 | 4 | Migrate every skill + benchmark | Not started | Every skill in `skills/`, counted at run time (decision 3; 46 skills and 12 subagents at `1b4a8d9`), plus the `/context` cross-check (decision 8). G0 acceptance is release-blocking: "hi", "hello", "thanks", "good morning" and "ok" load zero skills and are logged |
 | 5 | Docs + release | Not started | The PR opens here and logs every admin action |
 
@@ -54,6 +54,9 @@ gitleaks and CodeQL run in the CI workflow, which runs on push only for
 `gh workflow run ci.yml --ref feat/on-demand-skills`. The commitlint job runs
 on pull requests only, so until the Scope 5 PR each commit message is checked
 by hand against the `@commitlint/config-conventional` rules.
+
+Scope 3 works on `feat/on-demand-installer` and dispatches CI with
+`gh workflow run ci.yml --ref feat/on-demand-installer`.
 
 ## Scope 0 record
 
@@ -207,6 +210,87 @@ Gates on `e7b9e44`:
 | CI run 48135201470 (dispatched on `e7b9e44`) | Pass on attempt 2: lint, the test matrix (Ubuntu, Windows and macOS, Python 3.10–3.13, each running the router selftest), gitleaks, CodeQL (Python and JavaScript/TypeScript), npm audit, prompt-analytics, packaging and workflow lint. In attempt 1 no hosted runner picked up the macOS Python 3.10 cell (GitHub flagged macOS arm64 capacity limits), so only that cell and the jobs that depend on it were re-run. Branch name, commitlint and dependency review run on pull requests only, so they were skipped |
 | `attest-manifest` | Run 48135201470 signed the manifest again; it is unchanged since Scope 1 |
 
+## Scope 3 record
+
+- Commits: `2230207` (setup-guardian checks), `6ec2664` (installer
+  `--ondemand`, manifest gate, `attest` and leak migration), `6ddfdcd`
+  (`install.ps1` parity and the Windows CI smoke), `fdde5e2` (the wheel's
+  `install.sh` kept in sync) and `72edbfd` (ShellCheck fix in the smoke
+  test). The hash of the commit that closes Scope 3, and the CI run on it,
+  are in the Scope 3 report.
+- Mode: `--full` stays the default until Scope 5. `--ondemand` links Tier 0
+  only (`on_demand: false`; no skill sets it until Scope 2's gateway), no
+  agents and no Antigravity workflows, and writes `index.json` and `home` to
+  the state dir (decision 28).
+- Tokens: the harness at `72edbfd` reads G0 3,338 for a default full
+  install, unchanged. Its per-host bounds (low–high): Claude Code
+  3,338–6,855, Copilot and Cursor 0–6,184, Antigravity 0–3,178. An
+  on-demand install leaves 0 always-on tokens on every host, and
+  `startup_budget` passes. A full install warns against the 667 budget:
+  Claude Code 3,338, Copilot 2,666, Cursor 2,666, Antigravity 3,178. The
+  owner's machine (an existing full install) reads 3,022 for Claude Code.
+  Subagent preloads (9 of 12 agents, max 2,158) belong to Scope 2.
+- Speed and network, measured at `72edbfd` with a throwaway HOME and all
+  four hosts: `--full` 6.15 s, `--ondemand` 2.19 s, and `--ondemand` under
+  `sandbox-exec` with all network denied 2.23 s (exit 0). PATH shims for
+  `curl`, `wget`, `gh`, `nc`, `ssh`, `scp`, `pip`, `npm`, `npx` and git's
+  network subcommands logged no call.
+- Links: a full install makes 46 Claude Code skills and 12 agents, 73
+  Copilot entries (46 instructions plus 27 `_<name>/` Tier-2 dirs), 46
+  Cursor rules, 46 Antigravity rules and 12 Antigravity workflows. An
+  on-demand install makes none until a skill sets `on_demand: false`.
+- Coverage: 75.32% at `72edbfd` (floor 74%).
+- Packaging: decision 12 is closed. The npm and PyPI packages ship no
+  manifest and refuse `--ondemand`; a test keeps the wheel's `install.sh`
+  byte-identical to the root one.
+- Tests: only existing tests were extended: the smoke install (now with a
+  repeat `--ondemand` run), the uninstall test (8 of 8) and the
+  setup-guardian suite (27).
+- CI: run 47983916981 on `fdde5e2` failed ShellCheck SC2012 in the smoke
+  test; `72edbfd` fixed it and run 47984506572 passed.
+- Host status (decision 4): Claude Code is confirmed. Copilot's
+  `~/.copilot/instructions` is documented for the Copilot CLI, but its
+  runtime loading is unverified. Cursor's `~/.cursor/rules` is unverified.
+  Antigravity's `~/.gemini/config/rules` is documented;
+  `~/.gemini/antigravity/global_workflows` is unverified. Tier 2 is reached
+  beside each skill on Claude Code, through the `_<name>/` dirs on Copilot,
+  and through the checkout path in `home` on Cursor and Antigravity
+  (decision 31). `install.ps1` is verified on Windows in CI only.
+- Next: Scope 2 ships the gateway (`on_demand: false`) and the router hook;
+  until then an on-demand install links no skill. Scope 4 binds the dist
+  and Tier-2 hashes. Scope 5 flips the default and opens the PR.
+- Open: `gh attestation verify` against `main` has not run, since no
+  main-signed manifest exists yet. The Copilot, Cursor and Antigravity
+  runtime paths are unverified. Scope 2 also appends decisions here, so a
+  merge conflict in this file is expected; it is resolved at Scope 5.
+- Admin actions: see the [admin-action log](#admin-action-log).
+
+Gates on `72edbfd`:
+
+| Gate | Result |
+|---|---|
+| `scripts/validate.py` (46 skills; includes the secrets scan) | Clean |
+| Secrets and PII scan of the branch diff | Clean |
+| `scripts/build.py --check` | 527 files match |
+| `scripts/build.py --verify-manifest` | 46 skills verified |
+| Root pytest | 357 passed; coverage 75.32% (floor 74%) |
+| prompt-analytics pytest | 123 passed, 1 skipped |
+| Viz pytest | 17 passed, 1 skipped |
+| `tsc` | Pass |
+| `vitest` | 468 of 468 passed |
+| Dashboard bundle | 490,197 B gzip (limit 507,904) |
+| npm audit (root and dashboard) | 0 vulnerabilities |
+| `npm pack` | Pass |
+| ruff check and format | Clean |
+| zizmor | No findings (1 ignored, 18 suppressed) |
+| Smoke install (POSIX, with a repeat `--ondemand` run) and `check_site` | Pass |
+| Install time, all four hosts | `--full` 6.15 s, `--ondemand` 2.19 s, `--ondemand` with network denied 2.23 s (limit 10 s) |
+| Network calls on `--ondemand` | 0 |
+| Setup guardian on a throwaway HOME | Full install: `startup_budget` warns, the other two pass. On-demand: all pass |
+| `classify --selftest` | 31 of 31 golden intent cases passed |
+| commitlint rules (all five commits) | Pass |
+| CI run 47984506572 (dispatched on `72edbfd`) | Pass: lint (ShellCheck, PowerShell syntax, Markdown links), the test matrix (Ubuntu, Windows and macOS, Python 3.10–3.13) with the Windows on-demand smoke, packaging, npm audit, gitleaks, CodeQL (Python and JavaScript/TypeScript), workflow lint, prompt-analytics and attest. Branch name, commitlint and dependency review run on pull requests only, so they were skipped |
+
 ## Review panel
 
 An eight-persona review panel (AI platform, developer experience, security,
@@ -246,6 +330,15 @@ Scope 2, under the same delegation:
   48135201470, re-run once for a macOS runner that never started) and for
   the commit that closes Scope 2. Each dispatched run signs the branch's
   manifest again, as in Scope 1.
+
+Scope 3, under the same delegation. No admin-only action was needed:
+
+- `ci.yml`: the Windows smoke runs `install.ps1 -OnDemand` twice, then
+  `-Full` and `-Uninstall`, with every `*_HOME` in a temp profile. It adds
+  no permission, action, secret or expression; zizmor is clean.
+- CI was dispatched by hand on `feat/on-demand-installer` (runs 47983916981
+  and 47984506572, plus the run on the closing commit). Pushing and
+  dispatching need write access, not admin.
 
 ## Decisions
 
@@ -445,3 +538,42 @@ Decisions 20–27 were made in Scope 2 under the same delegation.
     manifest, and in-process p95 for G0 and G2 (each at most 40 ms). It
     adds no job, permission or secret; the change is in the admin-action
     log.
+
+Decisions 28–33 were made in Scope 3 under the same delegation.
+
+
+28. **Install mode.** `--ondemand` (`-OnDemand` in `install.ps1`) is opt-in;
+    `--full` stays the default until Scope 5. The mode is stored in the
+    state dir and reapplied by `upgrade`. On-demand links Tier 0 only
+    (`on_demand: false`), with no agents and no Antigravity workflows. It
+    copies the verified manifest to `index.json` and writes a `home` file
+    holding the checkout path for the router. It makes no network call and
+    refuses `--with-external` and `--with-boost`.
+29. **Manifest gate.** In a git checkout the installer runs the
+    `--verify-manifest` checks through `python3 -I`. Elsewhere,
+    `attested.sha256` must match the manifest's sha256. Only `attest` writes
+    that file, after `gh attestation verify` passes with the signing
+    workflow, `--source-ref refs/heads/main` and
+    `--deny-self-hosted-runners` pinned. There is no unsigned fallback. The
+    npm and PyPI packages ship no manifest and refuse `--ondemand`, which
+    closes decision 12.
+30. **Leak paths and migration.** No mode links `~/AGENTS.md` or the Copilot
+    catalog `copilot-instructions.md`. A legacy `CLAUDE.md` link is removed
+    and the newest `.bak` restored. Copilot installs to
+    `~/.copilot/instructions`, Cursor to `~/.cursor/rules` and Antigravity
+    to `~/.gemini/config/rules`, plus
+    `~/.gemini/antigravity/global_workflows` in full mode. Migration first
+    backs up state files, global config files and stale entries to
+    `backups/<UTC time>/`. It removes only recorded entries it still owns,
+    keeps edited copies with a warning, and a second run changes nothing.
+31. **Tier-2 reachability.** Copilot gets `_<name>/` dirs for the 27 skills
+    with Tier-2 files, which its `*.instructions.md` glob cannot match.
+    Cursor and Antigravity get none, because nested Markdown might load as
+    rules; the router reaches Tier 2 there through `home`.
+32. **Plugin and links.** If Claude Code settings enable an `agentkit@*`
+    plugin, the installer skips the Claude Code skill links and warns
+    (decision 10). The guardian's `double_listing` check catches the rest.
+33. **Guardian.** Three report-only checks: `global_config` (the catalog or
+    skill bodies in global config), `startup_budget` (always-on tokens per
+    host over 667) and `double_listing`. They never rewrite files, and
+    `--fix` leaves them alone.

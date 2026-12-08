@@ -344,9 +344,9 @@ tools.
 | Target tool | Linked into | Flag |
 |---|---|---|
 | Claude Code | `~/.claude/{skills,agents}` | `--tools=claude` |
-| GitHub Copilot | VS Code user prompts dir, `copilot-instructions.md` | `--tools=copilot` |
-| Cursor | `~/.cursor/rules/`, `~/AGENTS.md` | `--tools=cursor` |
-| Antigravity | `~/.antigravity/{rules,workflows}` | `--tools=antigravity` |
+| GitHub Copilot | `~/.copilot/instructions/` | `--tools=copilot` |
+| Cursor | `~/.cursor/rules/` | `--tools=cursor` |
+| Antigravity | `~/.gemini/config/rules/`, `~/.gemini/antigravity/global_workflows/` | `--tools=antigravity` |
 
 Combine with commas (`--tools=claude,cursor`). `--copy` for machines without symlink privileges.
 `./install.sh uninstall` removes everything it created and restores backups;
