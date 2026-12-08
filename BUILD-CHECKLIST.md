@@ -13,7 +13,7 @@ blocker.
 | Scope | Title | Status | Evidence or notes |
 |---|---|---|---|
 | 0 | Baseline + audit | Done, pushed | Harness `56e7287`; `docs/on-demand/baseline.json` and `BASELINE.md` `df43257`. See the [Scope 0 record](#scope-0-record) |
-| 1 | Manifest + generator + CI staleness check | Not started | Unblocked by decision 2: the manifest is the on-demand index, never an always-on listing |
+| 1 | Manifest + generator + CI staleness check | Done, pushed | `fd00276` (manifest module and generator), `83ec380` (frontmatter spec, decisions 12–19), `462d48c` (CI verify step, attest job). See the [Scope 1 record](#scope-1-record) |
 | 2 | Router + tier loading | Not started | Decisions 2 and 9: one always-on gateway entry; at most one preloaded skill per subagent |
 | 3 | Installer + setup guardian | Not started | Decisions 4, 5 and 10: leak paths, host checks and Tier-2 reachability (baseline inventory rows 6–12); one install path per host |
 | 4 | Migrate every skill + benchmark | Not started | Every skill in `skills/`, counted at run time (decision 3; 46 skills and 12 subagents at `1b4a8d9`), plus the `/context` cross-check (decision 8). G0 acceptance is release-blocking: "hi", "hello", "thanks", "good morning" and "ok" load zero skills and are logged |
@@ -86,6 +86,52 @@ Gates on `df43257`:
 | commitlint rules (both commits) | Pass |
 | gitleaks, CodeQL | Run in CI on the closing commit; see the Scope 0 report |
 
+## Scope 1 record
+
+- Commits: `fd00276` (manifest module, generator and the committed manifest),
+  `83ec380` (frontmatter spec and decisions 12–19) and `462d48c` (CI verify
+  step and attest job). The hash of the commit that closes Scope 1, and the
+  CI run on it, are in the Scope 1 report.
+- Manifest: `skills/manifest.json` lists the 46 skills found at build time.
+  Their `tokens_est` values sum to 26,400, the cost of loading every body,
+  which the router never does. The whole file is 5,943 tokens; its Tier 0
+  fields (name, description, triggers) average 56.7 tokens per skill (max
+  78), above the ~50 target until Scope 4 shortens the descriptions.
+- Tokens: G0 measured at `462d48c` is 3,338, unchanged from Scope 0. The
+  manifest loads on demand and is never injected at startup (decision 2), so
+  the cuts land in Scopes 2 and 4.
+- Coverage: 74.42% at `462d48c`, 0.11 points below Scope 0. The new module's
+  refusal branches are checked by hand (the 32 checks below), not by the
+  suite. Headroom over the 74% floor is 0.42 points.
+- Packaging: `npm pack` ships `scripts/lib/manifest.py` but not
+  `skills/manifest.json`, because `skills/` is not in the package's `files`.
+  Whether packages ship the manifest is a Scope 3 call (decision 12).
+- Admin actions: see the [admin-action log](#admin-action-log).
+
+Gates on `462d48c`:
+
+| Gate | Result |
+|---|---|
+| `scripts/validate.py` (46 skills; includes the secrets scan) | Clean |
+| Secrets and PII scan of the diff | Clean |
+| `scripts/build.py --check` | 527 files match (526 plus the manifest) |
+| `scripts/build.py --verify-manifest` | 46 skills verified, also on Python 3.8 |
+| Fail-closed and `tokens_est` parity checks (run by hand, not committed) | 32 of 32 passed |
+| Root pytest | 357 passed; coverage 74.42% (floor 74%) |
+| prompt-analytics pytest | 122 passed, 2 skipped |
+| Viz pytest | 17 passed, 1 skipped |
+| `tsc` | Pass |
+| `vitest` | 468 of 468 passed |
+| Dashboard bundle | 490,197 B gzip (limit 507,904) |
+| npm audit (root and dashboard) | 0 vulnerabilities |
+| ruff check and format | Clean |
+| zizmor | No low, medium or high findings; one informational finding in `publish.yml`, also present at the base |
+| Smoke install and `check_site` | Pass |
+| `classify --selftest` | 31 of 31 golden intent cases passed |
+| commitlint rules (all three commits) | Pass |
+| CI run 47953848445 (dispatched on `462d48c`) | Pass: lint, the test matrix (Ubuntu, Windows and macOS, Python 3.10–3.13), gitleaks, CodeQL (Python and JavaScript/TypeScript), npm audit, prompt-analytics, packaging and workflow lint. Branch name, commitlint and dependency review run on pull requests only, so they were skipped |
+| `attest-manifest` and `gh attestation verify` | Run 47953848445 signed the manifest (SLSA provenance v1, GitHub-hosted runner). It verifies against `refs/heads/feat/on-demand-skills` and is rejected against `refs/heads/main`, as designed |
+
 ## Review panel
 
 An eight-persona review panel (AI platform, developer experience, security,
@@ -98,6 +144,23 @@ harness, never asserted.
 
 Admin actions are logged in the Scope 5 PR body. Scope 0: none. Dispatching
 CI needs write access, not admin.
+
+Scope 1, under the owner's delegation. The brief stops for the owner on any
+workflow or permission change; the owner delegated that call, so it was not
+held:
+
+- `ci.yml`: every test cell runs `build.py --verify-manifest`. A new
+  `attest-manifest` job holds `id-token: write` and `attestations: write`,
+  scoped to that job alone. It skips runs on release-please branches, and
+  `ci-success` needs it.
+- `actions/attest` is pinned by commit SHA (v4.2.2).
+- `.gitignore`: the `manifest.json` ignore sits with the secret-file
+  patterns. A `!skills/manifest.json` exception lets the generated index be
+  committed; gitleaks scans it in CI.
+- CI was dispatched by hand on `feat/on-demand-skills`, and that run signed
+  the branch's manifest. The attestation is public in the Sigstore
+  transparency log and bound to the branch ref, so the `refs/heads/main`
+  verify command rejects it.
 
 ## Decisions
 
