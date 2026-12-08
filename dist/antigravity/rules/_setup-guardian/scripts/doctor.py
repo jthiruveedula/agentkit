@@ -12,6 +12,7 @@ machine with Python 3. Detects the repo root by walking up from this file.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import io
 import json
 import os
@@ -32,6 +33,9 @@ CHECKS = [
     "external_lock",
     "subprocess_env",
     "stale_pins",
+    "global_config",
+    "startup_budget",
+    "double_listing",
 ]
 
 
@@ -285,26 +289,82 @@ def subprocess_env_findings(py_text: str) -> list[tuple[int, str, str]]:
     return findings
 
 
+def state_dir_for(home: Path, env: dict[str, str]) -> Path:
+    """Installer state dir: ${XDG_STATE_HOME:-$HOME/.local/state}/agentkit."""
+    return (
+        Path(env.get("XDG_STATE_HOME") or str(home / ".local" / "state")) / "agentkit"
+    )
+
+
 def tool_bases(home: Path, plat: str, env: dict[str, str]) -> dict[str, Path]:
-    """Install base directories per tool (mirrors install.sh)."""
-    if plat.lower() == "darwin":
-        copilot = home / "Library" / "Application Support" / "Code" / "User"
-    else:
-        copilot = home / ".config" / "Code" / "User"
+    """Install base directories per tool (mirrors install.sh).
+
+    copilot is COPILOT_HOME (instructions live in its instructions/ subdir);
+    antigravity is the ROOT whose config/rules and antigravity/global_workflows
+    hold the entries. *plat* is kept for call compatibility.
+    """
     return {
         "claude": Path(env.get("CLAUDE_HOME") or str(home / ".claude")),
-        "copilot": copilot,
+        "copilot": Path(env.get("COPILOT_HOME") or str(home / ".copilot")),
         "cursor": Path(env.get("CURSOR_HOME") or str(home / ".cursor")),
-        "antigravity": Path(env.get("ANTIGRAVITY_HOME") or str(home / ".antigravity")),
+        "antigravity": Path(env.get("ANTIGRAVITY_HOME") or str(home / ".gemini")),
     }
+
+
+def legacy_copilot_user_dir(home: Path, plat: str) -> Path:
+    """Pre-ondemand Copilot base (VS Code user dir), now legacy."""
+    if plat.lower() == "darwin":
+        return home / "Library" / "Application Support" / "Code" / "User"
+    return home / ".config" / "Code" / "User"
+
+
+def read_mode(state_dir: Path) -> str:
+    """'ondemand' or 'full' (state_dir/mode; missing or unknown = full)."""
+    try:
+        mode = (state_dir / "mode").read_text(encoding="utf-8").strip()
+    except OSError:
+        return "full"
+    return "ondemand" if mode == "ondemand" else "full"
+
+
+def plugin_enabled(claude_home: Path) -> bool:
+    """True when settings.json enabledPlugins has an `agentkit@...` key set true."""
+    try:
+        data = json.loads((claude_home / "settings.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    plugins = data.get("enabledPlugins") if isinstance(data, dict) else None
+    if not isinstance(plugins, dict):
+        return False
+    return any(
+        isinstance(k, str) and k.startswith("agentkit@") and v is True
+        for k, v in plugins.items()
+    )
+
+
+def tier0_names(repo: Path) -> set[str]:
+    """Skills installed in ondemand mode: manifest entries with on_demand false."""
+    try:
+        data = json.loads((repo / "skills" / "manifest.json").read_text("utf-8"))
+        return {
+            e["name"] for e in data.get("entries", []) if e.get("on_demand") is False
+        }
+    except (OSError, ValueError, KeyError, AttributeError, TypeError):
+        return set()
 
 
 def expected_install_dests(
     repo: Path, home: Path, plat: str, env: dict[str, str]
 ) -> dict[str, list[tuple[Path, Path]]]:
-    """tool -> [(dest, src)] install targets (mirrors install.sh link_one calls)."""
+    """tool -> [(dest, src)] install targets (mirrors install.sh link_one calls).
+
+    Mode-aware (state_dir/mode) and plugin-aware (no Claude dests while the
+    Claude Code plugin is enabled).
+    """
     bases = tool_bases(home, plat, env)
     dist = repo / "dist"
+    full = read_mode(state_dir_for(home, env)) == "full"
+    tier0 = None if full else tier0_names(repo)
     out: dict[str, list[tuple[Path, Path]]] = {
         "claude": [],
         "copilot": [],
@@ -312,31 +372,48 @@ def expected_install_dests(
         "antigravity": [],
     }
 
-    def files(d: Path, pattern: str) -> list[Path]:
-        return sorted(d.glob(pattern)) if d.is_dir() else []
+    def keep(name: str) -> bool:
+        return tier0 is None or name in tier0
+
+    def files(d: Path, suffix: str) -> list[Path]:
+        if not d.is_dir():
+            return []
+        return sorted(
+            p
+            for p in d.glob("*" + suffix)
+            if p.is_file() and keep(p.name[: -len(suffix)])
+        )
 
     def dirs(d: Path) -> list[Path]:
-        return sorted(p for p in d.iterdir() if p.is_dir()) if d.is_dir() else []
+        if not d.is_dir():
+            return []
+        return sorted(p for p in d.iterdir() if p.is_dir() and keep(p.name))
 
-    for d in dirs(dist / "claude" / "skills"):
-        out["claude"].append((bases["claude"] / "skills" / d.name, d))
-    for f in files(dist / "claude" / "agents", "*.md"):
-        out["claude"].append((bases["claude"] / "agents" / f.name, f))
+    if not plugin_enabled(bases["claude"]):
+        for d in dirs(dist / "claude" / "skills"):
+            out["claude"].append((bases["claude"] / "skills" / d.name, d))
+        if full:
+            for f in files(dist / "claude" / "agents", ".md"):
+                out["claude"].append((bases["claude"] / "agents" / f.name, f))
 
-    out["copilot"].append(
-        (bases["copilot"] / "copilot-instructions.md", repo / "AGENTS.md")
-    )
-    for f in files(dist / "copilot" / "instructions", "*.instructions.md"):
-        out["copilot"].append((bases["copilot"] / "instructions" / f.name, f))
+    instr = bases["copilot"] / "instructions"
+    for f in files(dist / "copilot" / "instructions", ".instructions.md"):
+        out["copilot"].append((instr / f.name, f))
+        tier2 = f.parent / ("_" + f.name[: -len(".instructions.md")])
+        if tier2.is_dir():
+            out["copilot"].append((instr / tier2.name, tier2))
 
-    for f in files(dist / "cursor" / "rules", "*.mdc"):
+    for f in files(dist / "cursor" / "rules", ".mdc"):
         out["cursor"].append((bases["cursor"] / "rules" / f.name, f))
-    out["cursor"].append((home / "AGENTS.md", repo / "AGENTS.md"))
 
-    for f in files(dist / "antigravity" / "rules", "*.md"):
-        out["antigravity"].append((bases["antigravity"] / "rules" / f.name, f))
-    for f in files(dist / "antigravity" / "workflows", "*.md"):
-        out["antigravity"].append((bases["antigravity"] / "workflows" / f.name, f))
+    root = bases["antigravity"]
+    for f in files(dist / "antigravity" / "rules", ".md"):
+        out["antigravity"].append((root / "config" / "rules" / f.name, f))
+    if full:
+        for f in files(dist / "antigravity" / "workflows", ".md"):
+            out["antigravity"].append(
+                (root / "antigravity" / "global_workflows" / f.name, f)
+            )
 
     return out
 
@@ -439,9 +516,7 @@ def check_install_targets(repo: Path, fix: bool = False) -> CheckResult:
     env = dict(os.environ)
     dests = expected_install_dests(repo, home, platform.system(), env)
 
-    state_dir = (
-        Path(env.get("XDG_STATE_HOME") or str(home / ".local" / "state")) / "agentkit"
-    )
+    state_dir = state_dir_for(home, env)
     parts: list[str] = []
     bad_tools: list[str] = []
     warn_tools: list[str] = []
@@ -776,6 +851,167 @@ def check_subprocess_env(repo: Path, fix: bool = False) -> CheckResult:
     return CheckResult(name, "pass", "no bare subprocess env= dicts found")
 
 
+# ---------------------------------------------------------------------------
+# on-demand reporting checks (report only: warn, never fail, never modify)
+# ---------------------------------------------------------------------------
+
+# Per-host always-on budget in tokens: 20% of the 3,338-token Claude baseline
+# (skills 2,666 + agents 671), the "startup budget" gateway tier in
+# BUILD-CHECKLIST.md and docs/on-demand/BASELINE.md.
+STARTUP_BUDGET_TOKENS = 667
+CATALOG_MARKERS = ("Generated by `scripts/build.py`", "## Skill catalog")
+
+
+def _skill_fingerprints(repo: Path) -> dict[str, str]:
+    """skill -> first few non-empty body lines (>= 40 chars) after frontmatter."""
+    out: dict[str, str] = {}
+    for n in iter_skill_names(repo):
+        text = (repo / "skills" / n / "SKILL.md").read_text(encoding="utf-8")
+        m = FRONTMATTER_RE.match(text)
+        lines = [ln.strip() for ln in text[m.end() if m else 0 :].splitlines()]
+        lines = [ln for ln in lines if ln]
+        fp = " ".join(" ".join(lines[:3]).split())
+        if len(fp) < 40:
+            fp = " ".join(" ".join(lines[:6]).split())
+        if len(fp) >= 40:
+            out[n] = fp
+    return out
+
+
+def _global_config_files(home: Path, plat: str, env: dict[str, str]) -> list[Path]:
+    b = tool_bases(home, plat, env)
+    return [
+        b["claude"] / "CLAUDE.md",
+        home / "AGENTS.md",
+        b["copilot"] / "copilot-instructions.md",
+        legacy_copilot_user_dir(home, plat) / "copilot-instructions.md",
+        b["antigravity"] / "GEMINI.md",
+        b["antigravity"] / "AGENTS.md",
+    ]
+
+
+def check_global_config(repo: Path, fix: bool = False) -> CheckResult:
+    """Warn when global config links into the repo or holds the catalog/bodies."""
+    name = "global_config"
+    home = Path.home()
+    prints = _skill_fingerprints(repo)
+    repo_real = os.path.realpath(repo)
+    findings: list[str] = []
+    for f in _global_config_files(home, platform.system(), dict(os.environ)):
+        why: list[str] = []
+        if f.is_symlink() and os.path.realpath(f).startswith(repo_real + os.sep):
+            why.append("symlink into the repo")
+        try:
+            text = f.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            text = ""
+        if any(m in text for m in CATALOG_MARKERS):
+            why.append("contains the skill catalog")
+        flat = " ".join(text.split())
+        found = [n for n, fp in prints.items() if fp in flat]
+        if found:
+            why.append("contains skill bodies: %s" % ", ".join(found))
+        if why:
+            findings.append("%s (%s)" % (f, "; ".join(why)))
+    if not findings:
+        return CheckResult(name, "pass", "no catalog or skill bodies in global config")
+    return CheckResult(
+        name,
+        "warn",
+        "global config carries AgentKit content: " + "; ".join(findings),
+        remediation="remove the pasted catalog/skill bodies (skill bodies stay on "
+        "disk, referenced by path); re-running ./install.sh migrates the legacy "
+        "links and backs up first. Report only: nothing was modified",
+    )
+
+
+def _load_measure(repo: Path):
+    path = repo / "scripts" / "measure_startup_tokens.py"
+    if not path.is_file():
+        return None
+    spec = importlib.util.spec_from_file_location("measure_startup_tokens", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)  # type: ignore[union-attr]
+    return mod
+
+
+def check_startup_budget(repo: Path, fix: bool = False) -> CheckResult:
+    """Warn per host when installed AgentKit always-on tokens exceed the budget.
+
+    Counts every existing dest of the layout (managed link, copy or link into
+    another checkout alike): they all feed the host the same text.
+    """
+    name = "startup_budget"
+    mod = _load_measure(repo)
+    if mod is None:
+        return CheckResult(name, "pass", "measure_startup_tokens.py not found; skipped")
+    home = Path.home()
+    dests = expected_install_dests(repo, home, platform.system(), dict(os.environ))
+    parts: list[str] = []
+    over: list[str] = []
+    for tool in ALL_TOOLS:
+        chars = 0
+        for dest, src in dests[tool]:
+            if src.name.startswith("_") or not dest.exists():
+                continue
+            if tool == "claude" and src.is_dir():
+                chars += mod.entry(dest / "SKILL.md")
+            elif tool == "claude":
+                chars += mod.entry(dest, with_tools=True)
+            else:
+                chars += mod.entry(dest)
+        tokens = mod.tok(chars)
+        parts.append("%s=%d" % (tool, tokens))
+        if tokens > STARTUP_BUDGET_TOKENS:
+            over.append("%s %d" % (tool, tokens))
+    message = "always-on tokens (budget %d): %s" % (
+        STARTUP_BUDGET_TOKENS,
+        ", ".join(parts),
+    )
+    if not over:
+        return CheckResult(name, "pass", message)
+    return CheckResult(
+        name,
+        "warn",
+        message + " -- over budget: " + ", ".join(over),
+        remediation="run ./install.sh --ondemand to install only the Tier 0 index "
+        "and router instructions. Report only: nothing was modified",
+    )
+
+
+def check_double_listing(repo: Path, fix: bool = False) -> CheckResult:
+    """Warn when the plugin is enabled and AgentKit links also sit in CLAUDE_HOME."""
+    name = "double_listing"
+    home = Path.home()
+    claude = tool_bases(home, platform.system(), dict(os.environ))["claude"]
+    if not plugin_enabled(claude):
+        return CheckResult(name, "pass", "agentkit plugin not enabled")
+    dist = repo / "dist" / "claude"
+    found: list[str] = []
+    for sub, pattern in (("skills", "*"), ("agents", "*.md")):
+        d = claude / sub
+        if not d.is_dir():
+            continue
+        for p in sorted(d.glob(pattern)):
+            if p.is_symlink() and os.path.realpath(p).startswith(
+                os.path.realpath(dist) + os.sep
+            ):
+                found.append("%s/%s" % (sub, p.name))
+    if not found:
+        return CheckResult(
+            name, "pass", "plugin enabled; no AgentKit links in CLAUDE_HOME"
+        )
+    return CheckResult(
+        name,
+        "warn",
+        "plugin enabled and %d AgentKit link(s) also installed: %s"
+        % (len(found), ", ".join(found[:5]) + (", ..." if len(found) > 5 else "")),
+        remediation="disable the agentkit plugin, or re-run ./install.sh, which "
+        "skips Claude links while the plugin is enabled. Report only: nothing "
+        "was modified",
+    )
+
+
 _CHECK_FUNCS = {
     "dist_freshness": check_dist_freshness,
     "install_targets": check_install_targets,
@@ -785,6 +1021,9 @@ _CHECK_FUNCS = {
     "external_lock": check_external_lock,
     "subprocess_env": check_subprocess_env,
     "stale_pins": check_stale_pins,
+    "global_config": check_global_config,
+    "startup_budget": check_startup_budget,
+    "double_listing": check_double_listing,
 }
 
 
