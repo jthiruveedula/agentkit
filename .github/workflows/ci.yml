@@ -59,6 +59,9 @@ jobs:
       - name: Golden intent classification tests
         run: python skills/prompt-enhancer/scripts/classify.py --selftest
 
+      - name: Router selftest (lanes, fail-closed manifest, p95)
+        run: python scripts/lib/router.py --selftest
+
       # Coverage is measured once (Ubuntu / Python 3.13) so the matrix does not
       # produce a dozen duplicate artifacts; every other cell runs the suite.
       - name: Unit tests

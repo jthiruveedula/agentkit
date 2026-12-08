@@ -267,6 +267,12 @@ def check_agents(agents_dir=None, skills_dir=None):
                 errors.append(
                     "%s: skills entry '%s' is not in skills/" % (origin, skill)
                 )
+        preloads = 1 if isinstance(skills, str) else len(skills)
+        if preloads > 1:
+            errors.append(
+                "%s: preloads %d skills; the cap is 1, load the rest on demand"
+                % (origin, preloads)
+            )
         if READ_ONLY_RE.search(desc):
             for name, _ in tools:
                 if name in WRITE_TOOLS:
