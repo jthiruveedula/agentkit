@@ -14,7 +14,7 @@ blocker.
 |---|---|---|---|
 | 0 | Baseline + audit | Done, pushed | Harness `56e7287`; `docs/on-demand/baseline.json` and `BASELINE.md` `df43257`. See the [Scope 0 record](#scope-0-record) |
 | 1 | Manifest + generator + CI staleness check | Done, pushed | `fd00276` (manifest module and generator), `83ec380` (frontmatter spec, decisions 12–19), `462d48c` (CI verify step, attest job). See the [Scope 1 record](#scope-1-record) |
-| 2 | Router + tier loading | Not started | Decisions 2 and 9: one always-on gateway entry; at most one preloaded skill per subagent |
+| 2 | Router + tier loading | Done, pushed | `e2518b1` (router, hook, usage log, one-preload cap, CI selftest step), `e7b9e44` (threshold calibration); decisions 20–27. See the [Scope 2 record](#scope-2-record) |
 | 3 | Installer + setup guardian | Not started | Decisions 4, 5 and 10: leak paths, host checks and Tier-2 reachability (baseline inventory rows 6–12); one install path per host |
 | 4 | Migrate every skill + benchmark | Not started | Every skill in `skills/`, counted at run time (decision 3; 46 skills and 12 subagents at `1b4a8d9`), plus the `/context` cross-check (decision 8). G0 acceptance is release-blocking: "hi", "hello", "thanks", "good morning" and "ok" load zero skills and are logged |
 | 5 | Docs + release | Not started | The PR opens here and logs every admin action |
@@ -132,6 +132,81 @@ Gates on `462d48c`:
 | CI run 47953848445 (dispatched on `462d48c`) | Pass: lint, the test matrix (Ubuntu, Windows and macOS, Python 3.10–3.13), gitleaks, CodeQL (Python and JavaScript/TypeScript), npm audit, prompt-analytics, packaging and workflow lint. Branch name, commitlint and dependency review run on pull requests only, so they were skipped |
 | `attest-manifest` and `gh attestation verify` | Run 47953848445 signed the manifest (SLSA provenance v1, GitHub-hosted runner). It verifies against `refs/heads/feat/on-demand-skills` and is rejected against `refs/heads/main`, as designed |
 
+## Scope 2 record
+
+- Commits: `e2518b1` (router, hook, usage log, one-preload cap and CI
+  selftest step) and `e7b9e44` (higher load thresholds and two task verbs).
+  The hash of the commit that closes Scope 2, and the CI run on it, are in
+  the Scope 2 report.
+- Router: `scripts/lib/router.py` (decisions 20–27). Its `hook` command is
+  the Claude Code entry point and `gateway` prints the always-on text.
+  Wiring both into a machine's config is Scope 3's job.
+- Tokens: G0 at `e7b9e44` is 3,338, unchanged from Scope 1. It is the skill
+  listing (2,666) plus the subagent listing (671); each part is rounded
+  down on its own, so the parts sum to 3,337. Both stay in G0 until the
+  Scope 3 installer changes what is injected. The gateway text is 113
+  tokens as a template and 138 with the path filled in on the build
+  machine (cap 166). The hook adds nothing for G0, G1 or a G2 that matches
+  no skill. On the build machine a G2 note naming one skill adds 47 tokens
+  and points to a ~442-token body, and a G4 note (the factory line and one
+  skill) adds 106. Both carry absolute paths, so their size varies by
+  machine.
+- Calibration: on 20 tasks that need no skill, thresholds of 4 and 6 loaded
+  a skill for 7; 6 and 8 load one for 4. 29 of 48 probe prompts load a
+  skill under both. The remaining false loads (scores 6.27–7.66) overlap the
+  weakest correct matches (6.05–7.66), and no entry has triggers yet, so
+  Scope 4's triggers and golden set settle them. The probes are scratch
+  inputs, not the golden set; no accuracy figure is claimed.
+- Scope 4 inputs: "remember I prefer pnpm" matches nothing; "Snowflake or
+  BigQuery" and "reverse engineer electron bundle" route to G1; "diagram
+  architecture of repo" loads `ext-diagrams` where `ext-archify` fits
+  better; "use pr-review and chart-design and humanizer" loads two and
+  leaves `humanizer` unnamed, because an explicit name needs a slash,
+  backticks, a hyphen or an adjacent "skill". 39 skills are over the
+  ~50-token index target.
+- Preloads: 8 of 12 subagents preload one skill, at most 787 tokens, against
+  9 of 12 at 407–2,158 in the baseline.
+- Coverage: 74.41% at `e7b9e44`, 0.01 points below Scope 1. Headroom over
+  the 74% floor is 0.41 points.
+- Admin actions: see the [admin-action log](#admin-action-log).
+
+Hook latency at `e7b9e44`, whole process (Python start-up included), 40
+runs per prompt on the build machine. The selftest bounds the in-process
+p95 at 40 ms; these whole-process figures are recorded, not gated:
+
+| Lane | Prompt | p95 | Median | Context added |
+|---|---|---|---|---|
+| G0 | "hi" | 22.5 ms | 21.6 ms | None |
+| G0 | "good morning" | 23.2 ms | 21.8 ms | None |
+| G1 | "what is RAG?" | 22.3 ms | 21.6 ms | None |
+| G2 | A dbt model task | 32.1 ms | 27.0 ms | 47-token note naming a ~442-token body |
+| G4 | An orchestration task | 38.2 ms | 27.7 ms | 106-token note |
+
+Gates on `e7b9e44`:
+
+| Gate | Result |
+|---|---|
+| `scripts/validate.py` (46 skills; includes the secrets scan and the one-preload cap) | Clean |
+| Secrets and PII scan of the diff | Clean |
+| `scripts/build.py --check` | 527 files match |
+| `scripts/build.py --verify-manifest` | 46 skills verified, also on Python 3.8 |
+| `scripts/lib/router.py --selftest` | 50 of 50 checks passed, also on Python 3.8; in-process p95 G0 0.00 ms, G2 2.62 ms (bound 40 ms) |
+| Hook p95, whole process (measured, not a gate) | 22.3–38.2 ms |
+| Root pytest | 357 passed; coverage 74.41% (floor 74%) |
+| prompt-analytics pytest | 122 passed, 2 skipped |
+| Viz pytest | 17 passed, 1 skipped |
+| `tsc` | Pass |
+| `vitest` | 468 of 468 passed |
+| Dashboard bundle | 490,197 B gzip (limit 507,904) |
+| npm audit (root and dashboard) | 0 vulnerabilities |
+| ruff check and format | Clean |
+| zizmor | No findings (one ignored, 18 suppressed) |
+| Smoke install and `check_site` | Pass |
+| `classify --selftest` | 31 of 31 golden intent cases passed |
+| commitlint rules (both commits) | Pass |
+| CI run 48135201470 (dispatched on `e7b9e44`) | Pass on attempt 2: lint, the test matrix (Ubuntu, Windows and macOS, Python 3.10–3.13, each running the router selftest), gitleaks, CodeQL (Python and JavaScript/TypeScript), npm audit, prompt-analytics, packaging and workflow lint. In attempt 1 no hosted runner picked up the macOS Python 3.10 cell (GitHub flagged macOS arm64 capacity limits), so only that cell and the jobs that depend on it were re-run. Branch name, commitlint and dependency review run on pull requests only, so they were skipped |
+| `attest-manifest` | Run 48135201470 signed the manifest again; it is unchanged since Scope 1 |
+
 ## Review panel
 
 An eight-persona review panel (AI platform, developer experience, security,
@@ -161,6 +236,16 @@ held:
   the branch's manifest. The attestation is public in the Sigstore
   transparency log and bound to the branch ref, so the `refs/heads/main`
   verify command rejects it.
+
+Scope 2, under the same delegation:
+
+- `ci.yml`: a "Router selftest" step runs `scripts/lib/router.py
+  --selftest` in every test cell, after the golden intent tests. It adds
+  no job, permission, secret or action.
+- CI was dispatched by hand on `feat/on-demand-skills` for `e7b9e44` (run
+  48135201470, re-run once for a macOS runner that never started) and for
+  the commit that closes Scope 2. Each dispatched run signs the branch's
+  manifest again, as in Scope 1.
 
 ## Decisions
 
@@ -269,3 +354,94 @@ Decisions 12–19 were made in Scope 1 under the same delegation.
     - Each decision appends one line to a local JSONL usage log: lane,
       skills loaded, their summed `tokens_est`, and a sha256 hash of the
       task. Raw prompt text is never logged.
+
+Decisions 20–27 were made in Scope 2 under the same delegation.
+
+20. **Router module.** `scripts/lib/router.py` is stdlib-only Python 3.8+:
+    no model call, no embeddings. It imports `manifest` only for G2 and
+    above, so G0 and G1 read no manifest and no skill. Its commands are
+    `route "<message>"`, `need "<need>"`, `hook`, `gateway` and
+    `--selftest`.
+21. **Lanes.** The lane is picked on the raw message, cheapest first:
+    - G0: six words or fewer, every one an acknowledgement, with no letters
+      left once they are removed. An empty or emoji-only message is G0.
+    - G1: nine words or fewer, not shaped like a task and with no task
+      verb. A backtick, a `/name`, a hyphenated word or "skill(s)" shapes a
+      message.
+    - G4: a factory phrase, such as "orchestrate", "fan out", "scope 3",
+      "full release" or "whole repo".
+    - G2: anything else. A G2 that picks two skills is reported as G3.
+    - A message over 16,384 characters routes on its first and last 8,192.
+22. **Matching and thresholds.**
+    - An explicit name wins first: a `/name`, a backticked name, a
+      hyphenated word, or a word next to "skill(s)" that names a skill. At
+      most two load (one for `need`), sorted by name; the rest go in an
+      "Also named" note.
+    - A leading `/command` goes to the host and is never ranked. If it names
+      a skill, the hook adds no note, since the host loads that skill
+      itself, and the log records the skill. Any other leading command
+      loads no skill.
+    - Otherwise each skill scores 10 per trigger hit plus an IDF-weighted
+      word overlap: name words weigh 2 (`ext`, single letters and stopwords
+      skipped), description words 1.
+    - The top skill loads at a score of 6 or more. A second loads at 8 or
+      more and at least 0.6 of the top score. A third strong match is only
+      named, and loading it needs the user's yes.
+    - Scores round to six places and ties break by name, so the same message
+      and manifest always give the same result.
+    - `e7b9e44` raised the thresholds from 4 and 6 and added "remember" and
+      "turn" to the task verbs. False loads on 20 tasks that need no skill
+      fell from 7 to 4, and the rest overlap the weakest correct matches.
+      With no triggers yet, Scope 4 settles them; no accuracy is claimed.
+23. **Hook.** `hook` is a `UserPromptSubmit` hook: JSON in on stdin, JSON
+    out.
+    - It adds nothing for G0, G1, a leading `/name` that names a skill, or
+      a G2 message that matches no skill or starts with another host
+      command.
+    - A G2 or G3 note names the first skill's SKILL.md "before you start"
+      and the second "when the task reaches its part", each with its token
+      estimate.
+    - A G4 note opens with a factory line, even when no skill matches: plan
+      first, and give each subagent only its task, its lane context and at
+      most one skill, picked with `need`.
+    - A refused manifest fails closed in any lane from G2 up: zero skills,
+      only a note that says no skill is loaded and names the repair command
+      for the user, and a `systemMessage` for the user with the reason (at
+      most 200 characters) and the repair command.
+    - Any other error prints one line on stderr and exits 0, so a broken
+      router never blocks a prompt.
+24. **Usage log.** Each decision appends one JSONL line with eight fields:
+    `ts`, `v`, `via` (hook, route or need), `lane`, `skills`, `tokens_est`,
+    `task_sha256` and `reason`.
+    - Path: `AGENTKIT_USAGE_LOG`, else `$AGENTKIT_DATA_DIR/usage.jsonl`,
+      else `~/.agentkit/usage.jsonl`.
+    - The folder is created 0700 and the file 0600, opened with
+      `O_NOFOLLOW` where the OS has it, one write per line. A failed write
+      prints a warning and routing goes on.
+    - The hash is unsalted, so Scope 4 can join log lines to golden prompts
+      and the owner can show that "hi" ran as G0. Short prompts can be
+      guessed from it, so the log stays local and owner-only.
+25. **Gateway text.** `gateway` prints the one always-on entry (decision 2):
+    skills load on demand and none are listed, and a code router reads each
+    prompt first; G0 and G1 load no skill, and a bare greeting with nothing
+    pending gets a reply of 20 words or fewer with no tools; G2–G4 read only
+    the SKILL.md files the router's note names (at most two), once, and no
+    note means no skill; a skill never loads another, and mid-task needs go
+    through `need`; a third skill needs the user's yes. It is 113 tokens as
+    a template and 138 with the path filled in on the build machine (cap
+    166). Installing it is Scope 3's job.
+26. **Preload cap.** `validate.py` fails any subagent that preloads more
+    than one skill (decision 9). `frontend-engineer` keeps
+    `frontend-motion-3d` and loads `ext-hallmark` and `ext-seo` on demand;
+    `reviewer` keeps `pr-review` and loads `ext-security-audit` on demand;
+    `ml-engineer` preloads none and loads `ml-lifecycle` or
+    `genai-engineering`, one at a time, when the task needs it. 8 of 12
+    subagents now preload one skill each, at most 787 tokens, against 9 of
+    12 at 407–2,158 in the baseline.
+27. **CI.** Every test cell runs `router.py --selftest` between the golden
+    intent tests and the unit tests: 50 checks covering the lanes, ties,
+    explicit names, the factory note, fail-closed refusals, hook silence,
+    the log's fields, privacy and file mode, the gateway cap, the real
+    manifest, and in-process p95 for G0 and G2 (each at most 40 ms). It
+    adds no job, permission or secret; the change is in the admin-action
+    log.
