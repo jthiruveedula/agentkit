@@ -46,6 +46,16 @@ if [ -n "$(find "$TMP_HOME" -name copilot-instructions.md 2>/dev/null)" ]; then
 fi
 check "$STATE/index.json"
 check "$STATE/home"
+# Hosts without hooks get one always-on gateway rule that runs router.py,
+# within the 333-token (1332-char) floor.
+for g in "$TMP_HOME/.copilot/instructions/agentkit-gateway.instructions.md" \
+  "$TMP_HOME/.cursor/rules/agentkit-gateway.mdc" "$TMP_HOME/.gemini/config/rules/agentkit-gateway.md"; do
+  if [ ! -f "$g" ] || ! grep -q 'router\.py' "$g"; then
+    echo "FAIL: --ondemand wrote no gateway rule at $g" >&2; fail=1
+  elif [ "$(wc -c < "$g" | tr -d ' ')" -gt 1332 ]; then
+    echo "FAIL: --ondemand wrote a gateway rule over the token floor: $g" >&2; fail=1
+  fi
+done
 [ "$(hooks_state)" = "agentkit hooks: registered" ] \
   || { echo "FAIL: --ondemand did not register the gateway and router hooks" >&2; fail=1; }
 [ "$(cat "$STATE/mode")" = ondemand ] || { echo "FAIL: mode is not ondemand" >&2; fail=1; }
@@ -73,6 +83,10 @@ check "$TMP_HOME/.gemini/antigravity/global_workflows/researcher.md"
 [ ! -e "$TMP_HOME/AGENTS.md" ] || { echo "FAIL: installer must not link ~/AGENTS.md" >&2; fail=1; }
 [ ! -e "$STATE/index.json" ] || { echo "FAIL: full mode left the ondemand index" >&2; fail=1; }
 [ "$(cat "$STATE/mode")" = full ] || { echo "FAIL: mode is not full" >&2; fail=1; }
+for g in "$TMP_HOME/.copilot/instructions/agentkit-gateway.instructions.md" \
+  "$TMP_HOME/.cursor/rules/agentkit-gateway.mdc" "$TMP_HOME/.gemini/config/rules/agentkit-gateway.md"; do
+  [ ! -e "$g" ] || { echo "FAIL: --full left $g" >&2; fail=1; }
+done
 [ "$(hooks_state)" = "agentkit hooks: not registered" ] \
   || { echo "FAIL: --full left the on-demand hooks in settings.json" >&2; fail=1; }
 
@@ -102,11 +116,22 @@ if [ -e "$TMP_HOME/.claude/skills/prompt-enhancer" ] || [ -e "$TMP_HOME/.copilot
 fi
 echo "uninstall assertions passed"
 
-echo "== smoke test: uninstall drops the on-demand hooks =="
-inst --ondemand >/dev/null
+echo "== smoke test: no flag and no saved mode installs on-demand; uninstall drops it =="
+rm -f "$STATE/mode"   # uninstall keeps the saved mode; a fresh machine has none
+inst >/dev/null
+[ "$(cat "$STATE/mode")" = ondemand ] || { echo "FAIL: the default mode is not ondemand" >&2; fail=1; }
+for g in "$TMP_HOME/.copilot/instructions/agentkit-gateway.instructions.md" \
+  "$TMP_HOME/.cursor/rules/agentkit-gateway.mdc" "$TMP_HOME/.gemini/config/rules/agentkit-gateway.md"; do
+  [ -f "$g" ] || { echo "FAIL: the default install wrote no gateway rule at $g" >&2; fail=1; }
+done
 inst uninstall >/dev/null
+for g in "$TMP_HOME/.copilot/instructions/agentkit-gateway.instructions.md" \
+  "$TMP_HOME/.cursor/rules/agentkit-gateway.mdc" "$TMP_HOME/.gemini/config/rules/agentkit-gateway.md"; do
+  [ ! -e "$g" ] || { echo "FAIL: uninstall left $g" >&2; fail=1; }
+done
 [ "$(hooks_state)" = "agentkit hooks: not registered" ] \
-  || { echo "FAIL: uninstall left the on-demand hooks in settings.json" >&2; exit 1; }
-echo "hook removal passed"
+  || { echo "FAIL: uninstall left the on-demand hooks in settings.json" >&2; fail=1; }
+[ "$fail" = 0 ] || { echo "smoke test: default-mode assertions failed" >&2; exit 1; }
+echo "default mode and hook removal passed"
 
 echo "SMOKE TEST OK"

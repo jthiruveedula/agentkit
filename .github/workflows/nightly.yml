@@ -53,5 +53,5 @@ jobs:
       - name: Install with external skills and Boost (throwaway HOME)
         run: |
           tmp_home="$(mktemp -d)"
-          HOME="$tmp_home" ./install.sh --with-external --with-boost
+          HOME="$tmp_home" ./install.sh --full --with-external --with-boost
           rm -rf "$tmp_home"

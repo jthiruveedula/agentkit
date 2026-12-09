@@ -103,7 +103,7 @@ jobs:
           New-Item -ItemType Directory -Path $env:TEMP_HOME -Force | Out-Null
           $env:USERPROFILE = $env:TEMP_HOME
           $env:LOCALAPPDATA = Join-Path $env:TEMP_HOME "AppData\Local"
-          .\install.ps1 -Tools "claude,cursor"
+          .\install.ps1 -Full -Tools "claude,cursor"
           if (Test-Path (Join-Path $env:TEMP_HOME ".claude\CLAUDE.md")) {
             throw "install.ps1 must not create .claude/CLAUDE.md"
           }
@@ -130,6 +130,16 @@ jobs:
           }
           if (-not (Test-Path (Join-Path $state "index.json"))) { throw "-OnDemand wrote no index.json" }
           if (-not (Test-Path (Join-Path $state "home"))) { throw "-OnDemand wrote no home file" }
+          # Hosts without hooks get one always-on gateway rule that runs router.py,
+          # within the 333-token (1332-byte) floor.
+          $gateways = @(".copilot\instructions\agentkit-gateway.instructions.md",
+              ".cursor\rules\agentkit-gateway.mdc", ".gemini\config\rules\agentkit-gateway.md")
+          foreach ($f in $gateways) {
+            $g = Join-Path $env:TEMP_HOME $f
+            if (-not (Test-Path $g)) { throw "-OnDemand did not write $f" }
+            if (-not (Select-String -LiteralPath $g -SimpleMatch "router.py" -Quiet)) { throw "$f does not run router.py" }
+            if ((Get-Item $g).Length -gt 1332) { throw "$f is over the 333-token floor" }
+          }
           if ((Get-Content (Join-Path $state "mode") -Raw).Trim() -ne "ondemand") { throw "mode is not ondemand" }
           if (@(Get-ChildItem -Path (Join-Path $env:CLAUDE_HOME "agents") -Force -ErrorAction SilentlyContinue).Count -ne 0) {
             throw "-OnDemand installed agents"
@@ -157,6 +167,7 @@ jobs:
           if (Test-Path (Join-Path $env:TEMP_HOME "AGENTS.md")) { throw "-Full linked ~\AGENTS.md" }
           if (Test-Path (Join-Path $state "index.json")) { throw "-Full left the ondemand index" }
           if ((Get-Content (Join-Path $state "mode") -Raw).Trim() -ne "full") { throw "mode is not full" }
+          foreach ($f in $gateways) { if (Test-Path (Join-Path $env:TEMP_HOME $f)) { throw "-Full left $f" } }
           $hooks = python scripts\lib\router.py hooks check $settings --python $py
           if ($hooks -ne "agentkit hooks: not registered") { throw "-Full left the on-demand hooks: $hooks" }
           .\install.ps1 -OnDemand
@@ -164,6 +175,17 @@ jobs:
           .\install.ps1 -Uninstall
           $hooks = python scripts\lib\router.py hooks check $settings --python $py
           if ($hooks -ne "agentkit hooks: not registered") { throw "-Uninstall left the on-demand hooks: $hooks" }
+          foreach ($f in $gateways) { if (Test-Path (Join-Path $env:TEMP_HOME $f)) { throw "-Uninstall left $f" } }
+          # No flag and no saved mode (uninstall keeps it; a fresh machine has none): on-demand.
+          Remove-Item -LiteralPath (Join-Path $state "mode") -Force -ErrorAction SilentlyContinue
+          .\install.ps1
+          if ($LASTEXITCODE -ne 0) { throw "install.ps1 with no flag failed ($LASTEXITCODE)" }
+          if ((Get-Content (Join-Path $state "mode") -Raw).Trim() -ne "ondemand") { throw "the default mode is not ondemand" }
+          foreach ($f in $gateways) {
+            if (-not (Test-Path (Join-Path $env:TEMP_HOME $f))) { throw "the default install did not write $f" }
+          }
+          .\install.ps1 -Uninstall
+          foreach ($f in $gateways) { if (Test-Path (Join-Path $env:TEMP_HOME $f)) { throw "-Uninstall left $f" } }
           Write-Host "install.ps1 on-demand smoke test passed"
 
   lint:
