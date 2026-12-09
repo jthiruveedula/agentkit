@@ -17,7 +17,7 @@ blocker.
 | 2 | Router + tier loading | Done, pushed | `e2518b1` (router, hook, usage log, one-preload cap, CI selftest step), `e7b9e44` (threshold calibration); decisions 20–27. See the [Scope 2 record](#scope-2-record) |
 | 3 | Installer + setup guardian | Done, pushed | `2230207` (guardian checks), `6ec2664` (installer `--ondemand`, manifest gate, `attest`, leak migration), `6ddfdcd` (`install.ps1` parity, Windows CI smoke), `fdde5e2` (wheel installer sync), `72edbfd` (smoke ShellCheck fix). See the [Scope 3 record](#scope-3-record) |
 | 4 | Migrate every skill + benchmark | Done, pushed | `33364b3` (Scope 3 merged), `4c317e7` (hooks on install), `2298e60` (G0 measured from a real install), `6ba7222` (golden set and sealed holdout), `e4379eb` (benchmark, gates, short-question promotion), `10d5c65` (46 skills migrated), `ff5f9bd` (CI gates), `5fb4b1a` (evidence pack, `/context` cross-check), `91932b2` (benchmark and router under coverage); decisions 34–43. See the [Scope 4 record](#scope-4-record) |
-| 5 | Docs + release | In progress, pushed | `f8dfd97` (on-demand default, gateway rules for Copilot, Cursor and Antigravity), `28ff1da` (CI smoke tests), `266d416` (doctor and per-host G0), `eda16c9` (hook repoint on upgrade) and the docs commit; decisions 44–45. The PR logs every admin action. See the [Scope 5 record](#scope-5-record) |
+| 5 | Docs + release | Done, pushed | `f8dfd97` (on-demand default, gateway rules for Copilot, Cursor and Antigravity), `28ff1da` (CI smoke tests), `266d416` (doctor and per-host G0), `eda16c9` (hook repoint on upgrade) and `3cfefcc` (README section, evidence and this record); decisions 44–45. Pull request [#164](https://github.com/jthiruveedula/agentkit/pull/164) merges the branch; its body logs every admin action, the merge, the release and the clean-machine check. See the [Scope 5 record](#scope-5-record) |
 
 ## Targets
 
@@ -393,7 +393,7 @@ Commits on `feat/on-demand-skills` after `f17eb1c`:
 - `eda16c9`: hook commands that ran files inside removed skill links are
   repointed into the clone before an upgrade removes the links
   (decision 45).
-- The docs commit: the README section "How skills load (on demand)" with
+- `3cfefcc`: the README section "How skills load (on demand)" with
   the measured tables, the Scope 5 part of
   [EVIDENCE.md](docs/on-demand/EVIDENCE.md) and this record.
 
@@ -433,6 +433,36 @@ Open, reported rather than fixed:
   unless it is checked with `./install.sh attest`.
 - The hooks run files from the clone, so moving or deleting the clone
   without `./install.sh uninstall` breaks them.
+
+Gates on `3cfefcc`. The next commit edits only this file; pull request #164
+runs CI on the final head.
+
+| Gate | Result |
+|---|---|
+| `scripts/validate.py` (includes the secrets scan) | 46 skills clean |
+| Secrets and PII scan of the branch diff | Clean (the only matches are the public repo slug) |
+| `scripts/build.py --check` | `dist/` matches source (527 files) |
+| `scripts/build.py --verify-manifest` | 46 skills verified |
+| Root pytest | 357 passed; coverage 74.71% (floor 74%) |
+| prompt-analytics pytest | 123 passed, 1 skipped |
+| Viz pytest | 17 passed, 1 skipped |
+| `tsc` | Pass |
+| `vitest` | 468 of 468 passed (49 files) |
+| Dashboard contrast check | Pass |
+| Dashboard bundle | 490,197 B gzip (limit 507,904) |
+| npm audit (root and dashboard) | 0 vulnerabilities |
+| `npm pack` | Pass |
+| ruff check and format | Clean (255 files formatted) |
+| zizmor | No findings (1 ignored, 18 suppressed) |
+| ShellCheck | Clean |
+| `router.py --selftest` | 66 checks passed |
+| `benchmark_routing.py --set golden` | 98.8% of 161; every golden gate in `gates.yaml` and the determinism check pass |
+| `measure_startup_tokens.py --ondemand` | Claude Code 139 tokens, a 95.8% cut; Copilot 141, Cursor 142 and Antigravity 142, with no cut claimed; greetings 5/5 G0 with 5 log lines |
+| Python 3.10: compile, router selftest, benchmark and validate | Pass |
+| POSIX smoke install (flagless default, on-demand hooks added and removed, uninstall) and `check_site` | Pass |
+| `classify --selftest` | 31 of 31 golden intent cases passed |
+| Conventional-commit rules, hand-checked on all 31 branch commits up to `3cfefcc` | Pass; no `!` and no `BREAKING CHANGE` |
+| CI run 48247825278 (dispatched on `3cfefcc`) | Pass: lint, workflow lint, the test matrix (Ubuntu, Windows and macOS, Python 3.10–3.13) with the golden benchmark in every cell, packaging, npm audit, gitleaks, CodeQL (Python and JavaScript/TypeScript), prompt-analytics and attest. Branch name, commitlint and dependency review run on pull requests only |
 
 ## Review panel
 
@@ -508,9 +538,11 @@ Scope 5, under the same delegation:
   permission, secret or action; zizmor is clean.
 - `nightly.yml` (`28ff1da`): the nightly install passes `--full`, so it
   keeps covering every linked skill now that on demand is the default.
-- CI was dispatched by hand on `feat/on-demand-skills` (run 48239588713 on
-  `28ff1da`). No force-push was needed in Scope 5. The pull request, its
-  merge and the release are logged in the pull request body.
+- CI was dispatched by hand on `feat/on-demand-skills` (runs 48239588713
+  on `28ff1da` and 48247825278 on `3cfefcc`). No force-push was needed in
+  Scope 5. Pull request
+  [#164](https://github.com/jthiruveedula/agentkit/pull/164), its merge
+  and the release are logged in the pull request body.
 
 ## Decisions
 
