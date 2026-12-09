@@ -1,5 +1,5 @@
 ---
-description: Summarize commits, closed issues/PRs and open threads since the last standup into 3 lines (did/doing/blocked). Use when the user asks for a standup update, status report, or "what did I do yesterday".
+description: Summarize commits, closed issues and PRs since the last standup into did, doing and blocked. Use when asked for a standup or status update.
 trigger: model_decision
 ---
 

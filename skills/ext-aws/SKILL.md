@@ -1,6 +1,8 @@
 ---
 name: ext-aws
-description: Route AWS tasks to pinned aws-samples/sample-agent-skills and zxkane/aws-skills. Use when the user wants AWS-specific help (Lambda, S3, IAM, CDK) from vendor or community skills.
+description: Route AWS work (Lambda, S3, IAM, CDK, ECS) to pinned vendor and community skills. Use when the user wants AWS-specific help.
+triggers: [aws, s3, cdk, ecs, iam role, api gateway, cloudformation, dynamodb, ec2, eks, sqs, sns, bedrock, aws lambda]
+on_demand: true
 version: 0.1.0
 allowed-tools: Bash(./scripts/sync-external.sh *), Read, Grep
 ---

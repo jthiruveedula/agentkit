@@ -1,5 +1,5 @@
 ---
-description: Classifies a raw prompt's intent and rewrites it with that intent's pattern. Use when the user pastes a rough or underspecified prompt and asks to enhance, improve, tighten, or spec it up.
+description: Classify a rough prompt's intent and rewrite it with the matching pattern. Use when asked to improve or tighten a vague prompt.
 trigger: model_decision
 ---
 

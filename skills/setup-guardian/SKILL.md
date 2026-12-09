@@ -1,6 +1,8 @@
 ---
 name: setup-guardian
-description: Static health checks for this repo: dist/ freshness, install targets, skill counts, action SHA pins, CI gate, external lock, subprocess env=. Use when changing skills, install/build/workflows, or for a repo health check.
+description: Static health checks for this repo (stale dist, install targets, skill counts, SHA pins, CI gate). Use when changing skills, install, build or workflows.
+triggers: [health check, health checks, repo health, dist stale, stale dist, dist fresh, sha pins, pinned shas, action shas, install targets, skill counts, ci gate, setup guardian, guardian]
+on_demand: true
 version: 0.1.0
 allowed-tools: Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/doctor.py *), Bash(python3 scripts/doctor.py *), Bash(python3 skills/setup-guardian/scripts/doctor.py *), Bash(make build), Bash(make validate), Read
 ---

@@ -1,6 +1,8 @@
 ---
 name: ext-databricks
-description: Route Databricks tasks to the pinned databricks/databricks-agent-skills collection. Use when the user wants Databricks-specific help (notebooks, jobs, Unity Catalog, Delta Lake) from vendor skills.
+description: Route Databricks work (notebooks, jobs, Unity Catalog, Delta Lake, asset bundles) to pinned vendor skills. Use when the user wants Databricks-specific help.
+triggers: [databricks, unity catalog, delta lake, delta table, asset bundle, spark notebook]
+on_demand: true
 version: 0.1.0
 allowed-tools: Bash(./scripts/sync-external.sh *), Read, Grep
 ---

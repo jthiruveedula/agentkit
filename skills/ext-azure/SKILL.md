@@ -1,6 +1,8 @@
 ---
 name: ext-azure
-description: Route Azure tasks to pinned microsoft/azure-skills and MicrosoftDocs/Agent-Skills. Use when the user wants Azure-specific help (App Service, Functions, AKS, Entra ID) from Microsoft-authored skills.
+description: Route Azure work (App Service, Functions, AKS, Entra ID) to pinned Microsoft skills. Use when the user wants Azure-specific help.
+triggers: [azure, aks, entra, key vault, app service, cosmos db, blob trigger, bicep]
+on_demand: true
 version: 0.1.0
 allowed-tools: Bash(./scripts/sync-external.sh *), Read, Grep
 ---

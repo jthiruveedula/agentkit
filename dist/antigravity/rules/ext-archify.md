@@ -1,5 +1,5 @@
 ---
-description: Route architecture, sequence, dataflow, ERD and lifecycle diagrams of a real codebase or system to the pinned tt-a1i/archify. Use when asked to diagram a codebase or repo architecture, draw how a service works, or make a sequence, dataflow or ERD diagram of our system.
+description: Diagram a real codebase or system (architecture, sequence, dataflow, ERD) via the pinned archify. Use when asked to diagram our repo, service or schema.
 trigger: model_decision
 ---
 

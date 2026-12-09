@@ -1,6 +1,8 @@
 ---
 name: ext-meta-muse
-description: Wire Meta Muse image generation (generate, edit, iterate) into the agent via the pinned muse-image-mcp server. Use when the user asks for Meta Muse or AI-generated images/assets (hero art, textures, mockups).
+description: Generate, edit and iterate images (hero art, textures, mockups) with Meta Muse. Use when the user asks for Meta Muse or AI-generated images.
+triggers: [muse, meta muse, hero image, generate an image, generate image, image assets, generated textures, generate textures, mockup assets, ai image, ai images, image generation, edit the image, edit the last image]
+on_demand: true
 version: 0.1.0
 allowed-tools: Read
 ---

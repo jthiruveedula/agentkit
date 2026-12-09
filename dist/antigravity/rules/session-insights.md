@@ -1,5 +1,5 @@
 ---
-description: Prompt analytics and friction report over past Claude Code sessions (vague prompts, corrections, tool errors, cost per intent, repeated prompts) with ranked fixes, an HTML dashboard and drafted slash commands. Use when the user wants prompt analytics, a session retro, or to know what to automate.
+description: Prompt analytics and friction (vague prompts, corrections, tool errors, cost per intent) over past sessions. Use when the user wants prompt analytics or automation ideas.
 trigger: model_decision
 ---
 

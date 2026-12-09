@@ -11,52 +11,52 @@ Per-tool shims translate frontmatter only; the procedure is one file.
 
 | Skill | Version | Trigger |
 |---|---|---|
-| `agentkit-audit` | 0.1.0 | Score an agentkit repo (prompt density, orchestration, context, security, site) into audit.json with APS. Use when auditing skill/agent prompts or refreshing the audit dashboard. |
-| `chart-design` | 0.1.0 | Pick the chart form that answers the question, then make it honest, accessible and good-looking in any medium (SVG, D3, Vega, Recharts, matplotlib, plotly, dashboards). Use when creating, reviewing or restyling a chart, graph, plot, KPI tile or dashboard, or choosing chart colours. |
-| `context-budget` | 0.1.0 | Pause long Claude Code sessions at a token budget: write a checkpoint, ask for /compact or /clear, auto-reinject on resume. Use when the user wants session token monitoring, a context budget, or pause/resume on long runs. |
-| `context-compressor` | 0.1.0 | Write short summarization checkpoints (goal, decisions+reasons, state, open threads, memory keys) to survive context pressure. Use when a session is long, before compaction or risky multi-step runs, at task boundaries, or before handoff. |
-| `daily-standup` | 0.1.0 | Summarize commits, closed issues/PRs and open threads since the last standup into 3 lines (did/doing/blocked). Use when the user asks for a standup update, status report, or "what did I do yesterday". |
-| `data-architect` | 0.1.0 | Decide data platform trade-offs (storage, compute, orchestration, batch vs streaming) and record an ADR. Use when choosing a warehouse/orchestrator, streaming vs batch, dbt vs Spark, designing a pipeline architecture, or "should I use X or Y". |
-| `data-eng-router` | 0.1.0 | Detect the cloud/platform of a data engineering task (GCP, AWS, Azure, Databricks) and route to its ext-* skill. Use when asked for help with a data pipeline, ETL/ELT, warehouse, or data lake. |
-| `data-quality-standards` | 0.1.0 | Apply schema, freshness, volume, idempotency and PII checks to a data pipeline before it ships. Use when writing tests for a dbt model/pipeline, reviewing a pipeline PR, or asked "what checks should this have". |
-| `data-storytelling` | 0.1.0 | Shapes analysis, metrics, a feature or a project into a memorable story with a big idea, structure, storyboard, action titles and a closing ask. Use when drafting or reviewing a deck, explainer, exec update, launch post, README hero, dashboard narrative or demo-video script. |
-| `debug-loop` | 0.1.0 | Run a capped hypothesize-test-narrow loop on a failing test or reproducible bug to find root cause, not patch it. Use when the user has a failing test, stack trace, or reproducible crash. |
-| `doc-standards` | 0.1.0 | Apply a consistent professional house style (palette, type, tables/charts, layout) to Word, Excel, PDF or PowerPoint files. Use when creating, formatting or polishing a docx/xlsx/pdf/pptx or when asked to "look professional". |
-| `ext-archify` | 0.1.0 | Route architecture, sequence, dataflow, ERD and lifecycle diagrams of a real codebase or system to the pinned tt-a1i/archify. Use when asked to diagram a codebase or repo architecture, draw how a service works, or make a sequence, dataflow or ERD diagram of our system. |
-| `ext-aws` | 0.1.0 | Route AWS tasks to pinned aws-samples/sample-agent-skills and zxkane/aws-skills. Use when the user wants AWS-specific help (Lambda, S3, IAM, CDK) from vendor or community skills. |
-| `ext-azure` | 0.1.0 | Route Azure tasks to pinned microsoft/azure-skills and MicrosoftDocs/Agent-Skills. Use when the user wants Azure-specific help (App Service, Functions, AKS, Entra ID) from Microsoft-authored skills. |
-| `ext-cli-ops` | 0.1.0 | Wire jfrog/boost shell-output compression into the running coding agent. Use when the user wants to save tokens on CLI/shell output, names jfrog Boost, or verbose commands are flooding context. |
-| `ext-codegraph` | 0.1.0 | Bootstrap the pinned colbymchenry/codegraph CLI for symbol search, call paths and blast radius. Use when the user wants to understand or navigate a codebase and CodeGraph isn't installed. |
-| `ext-databricks` | 0.1.0 | Route Databricks tasks to the pinned databricks/databricks-agent-skills collection. Use when the user wants Databricks-specific help (notebooks, jobs, Unity Catalog, Delta Lake) from vendor skills. |
-| `ext-diagrams` | 0.1.0 | Route diagram requests to the pinned cathrynlavery/diagram-design skill. Use when the user wants an architecture diagram, flowchart, sequence or system diagram from the external diagram-design recipes. |
-| `ext-gap-discovery` | 0.1.0 | Search the pinned VoltAgent/awesome-agent-skills index for an existing skill. Use when the user wants a capability this repo lacks and asks what already exists before authoring a new skill. |
-| `ext-gcp` | 0.1.0 | Route Google Cloud tasks to the pinned google/skills collection. Use when the user wants GCP-specific help (Vertex AI, BigQuery, Cloud Run, IAM) from vendor skills. |
-| `ext-hallmark` | 0.1.0 | Route frontend design and anti-slop checks to the pinned nutlope/hallmark. Use when building or changing any website, page, app UI or frontend component, or when the user names Hallmark or asks to redesign or audit a UI. |
-| `ext-meta-muse` | 0.1.0 | Wire Meta Muse image generation (generate, edit, iterate) into the agent via the pinned muse-image-mcp server. Use when the user asks for Meta Muse or AI-generated images/assets (hero art, textures, mockups). |
-| `ext-rea` | 0.1.0 | Route reverse-engineering of shipped artifacts (binaries, Electron/JS bundles, APKs, .NET, model files, crash reports, live sites) to the pinned REA MCP server. Use when a question depends on a build, package or runtime with no source available. |
-| `ext-security-audit` | 0.1.0 | Route security reviews and audits to the pinned cloudflare/security-audit-skill. Use when reviewing code or a diff for vulnerabilities, auditing or pen-testing a codebase, or checking that new code at a trust boundary is not vulnerable. |
-| `ext-seo` | 0.1.0 | Route SEO setup and audits to the pinned AgriciDaniel/claude-seo collection. Use when building or changing any website, landing page or frontend that serves public pages, or when asked for an SEO audit, schema markup, sitemap, Core Web Vitals or GEO/AI-search readiness. |
-| `ext-slides` | 0.1.0 | Route HTML slide decks and presentations to the pinned zarazhangrui/frontend-slides. Use when asked to build a presentation, slide deck, or pitch or talk slides for the web/browser, or to convert PPT/PPTX to web slides; not for producing .pptx files. |
-| `ext-systems-design` | 0.1.0 | Route system design questions to pinned anthropics/skills and awesome-system-design-resources. Use when making an architecture, scaling, DB/cache/queue, CAP or sharding decision and wanting deeper references. |
-| `ext-ui-ux` | 0.1.0 | Route UI/UX design requests to the pinned nextlevelbuilder/ui-ux-pro-max-skill. Use when the user names the ui-ux-pro-max toolkit explicitly; otherwise prefer ext-hallmark. |
-| `frontend-motion-3d` | 0.1.0 | Pick the lightest stack for UI animation and 3D (CSS/Motion, GSAP+ScrollTrigger, three.js/R3F, HyperFrames) within a perf and a11y budget. Use when asked for animations, scroll effects, 3D/WebGL, motion design, interactive heroes. |
-| `genai-engineering` | 0.1.0 | Build and harden LLM apps: RAG, agents, evals, guardrails, cost/latency. Use when building or debugging a RAG system, LLM feature, agent or eval set, or when an LLM app is slow, costly or hallucinating. |
-| `humanizer` | 0.1.0 | Fix grammar and rewrite prose, docs or slide text so it stops reading like AI output, with a deterministic AI-tell detector. Use when asked to humanize, de-AI, proofread or tighten text, docs or a deck. |
-| `mcp-security-review` | 0.1.0 | Audit MCP server config for security risks: unpinned packages, secrets, broad filesystem access, unauthenticated remotes, shell wrappers. Use when adding an MCP server or reviewing .mcp.json or claude_desktop_config.json. |
-| `meeting-to-actions` | 0.1.0 | Convert meeting notes or a transcript into action items with owners and dates. Use when the user pastes meeting notes, a transcript or call summary and wants action items extracted. |
-| `memory` | 0.1.0 | Durable local SQLite memory: store and search episodes, facts and corrections. Use when the user says "remember this", when you need a past decision, preference or fix, or before debugging (check corrections first). |
-| `memory-sync` | 0.1.0 | Mine recent session history for recurring agent mistakes, rank repeated patterns, and write durable corrections. Use when the user asks for a retro on recent sessions, recurring agent errors, or to make agents faster. |
-| `ml-lifecycle` | 0.1.0 | Run an ML project from framing and leakage-safe splits through tracking, evaluation, registry, serving and drift monitoring. Use when training or evaluating a model, setting up MLflow/W&B, deploying a model, or when performance dropped. |
-| `orchestrate` | 0.1.0 | Lead persona that plans a multi-part goal, fans independent tasks out to roster subagents, verifies, and synthesizes. Use when work spans several specialties, or user says "orchestrate", "fan out", "plan and delegate". |
-| `pipeline-scaffold` | 0.1.0 | Scaffolds a dbt model, Airflow DAG, Dagster asset, or PySpark job with medallion naming and a test stub. Use when asked to create a new pipeline, model, DAG, asset, or Spark job boilerplate. |
-| `pr-review` | 0.1.0 | Review a GitHub pull request for correctness bugs and scope creep, posting PR-level comments. Use when asked to review a PR, "look at PR #N", or check a branch before merge. |
-| `prompt-enhancer` | 0.1.0 | Classifies a raw prompt's intent and rewrites it with that intent's pattern. Use when the user pastes a rough or underspecified prompt and asks to enhance, improve, tighten, or spec it up. |
-| `session-insights` | 0.2.0 | Prompt analytics and friction report over past Claude Code sessions (vague prompts, corrections, tool errors, cost per intent, repeated prompts) with ranked fixes, an HTML dashboard and drafted slash commands. Use when the user wants prompt analytics, a session retro, or to know what to automate. |
-| `setup-guardian` | 0.1.0 | Static health checks for this repo: dist/ freshness, install targets, skill counts, action SHA pins, CI gate, external lock, subprocess env=. Use when changing skills, install/build/workflows, or for a repo health check. |
-| `skill-forge` | 0.1.0 | Scaffolds a compliant new skill (SKILL.md, reference/scripts/tests, golden test stub) from a one-line description. Use when asked to create, scaffold, or add a new skill to this repo. |
-| `smart-navigator` | 0.1.0 | Structure-first repo recon: map manifests and a 2-level tree, then trace entry points instead of reading file by file. Use when in an unfamiliar codebase, finding where something lives or what calls it, or before scoping a change. |
-| `spec-writer` | 0.1.0 | Turns a rough feature idea or bug report into a short spec: problem, scope, non-goals, acceptance criteria, tasks. Use when asked for a spec, design doc, or "write this up before we build it". |
-| `token-saver` | 0.1.0 | Cuts input-token burn: search before read, line ranges, diff-first, batched calls, no re-reads, terse output. Use when a session burns context, reads feel wasteful, or a task spans many files/logs/shell output. |
+| `agentkit-audit` | 0.1.0 | Score an agentkit repo's skill and agent prompts into audit.json and APS. Use when auditing prompts or refreshing the audit dashboard. |
+| `chart-design` | 0.1.0 | Pick an honest, accessible chart form and colours. Use when creating, reviewing or restyling a chart, plot, graph, KPI tile or dashboard. |
+| `context-budget` | 0.1.0 | Pause long sessions at a token budget, checkpoint, then resume after /compact or /clear. Use when the user wants a context budget or token monitoring. |
+| `context-compressor` | 0.1.0 | Write a short checkpoint (goal, decisions, state, open threads) before compaction or handoff. Use when a session runs long or work changes hands. |
+| `daily-standup` | 0.1.0 | Summarize commits, closed issues and PRs since the last standup into did, doing and blocked. Use when asked for a standup or status update. |
+| `data-architect` | 0.1.0 | Decide data platform trade-offs (warehouse, orchestrator, batch vs streaming) and record an ADR. Use when choosing between data tools or architectures. |
+| `data-eng-router` | 0.1.0 | Route a data pipeline task to its platform skill (GCP, AWS, Azure, Databricks). Use when asked for help with ETL, ELT or a data lake. |
+| `data-quality-standards` | 0.1.0 | Add schema, freshness, volume, idempotency and PII checks to a data pipeline. Use when writing pipeline or dbt tests, or asked what checks it needs. |
+| `data-storytelling` | 0.1.0 | Turn analysis or a launch into a story with a big idea, storyboard and closing ask. Use when drafting a deck, exec update or narrative. |
+| `debug-loop` | 0.1.0 | Find the root cause of a failing test or reproducible bug with a capped hypothesize-test-narrow loop. Use when given a stack trace or crash. |
+| `doc-standards` | 0.1.0 | Apply a professional house style to Word, Excel, PDF or PowerPoint files. Use when creating, formatting or polishing a docx, xlsx, pdf or pptx. |
+| `ext-archify` | 0.1.0 | Diagram a real codebase or system (architecture, sequence, dataflow, ERD) via the pinned archify. Use when asked to diagram our repo, service or schema. |
+| `ext-aws` | 0.1.0 | Route AWS work (Lambda, S3, IAM, CDK, ECS) to pinned vendor and community skills. Use when the user wants AWS-specific help. |
+| `ext-azure` | 0.1.0 | Route Azure work (App Service, Functions, AKS, Entra ID) to pinned Microsoft skills. Use when the user wants Azure-specific help. |
+| `ext-cli-ops` | 0.1.0 | Wire jfrog Boost shell-output compression into the coding agent. Use when shell or CLI output floods context or the user names Boost. |
+| `ext-codegraph` | 0.1.0 | Install the pinned CodeGraph CLI for symbol search, call paths and blast radius. Use when the user wants code navigation and CodeGraph is missing. |
+| `ext-databricks` | 0.1.0 | Route Databricks work (notebooks, jobs, Unity Catalog, Delta Lake, asset bundles) to pinned vendor skills. Use when the user wants Databricks-specific help. |
+| `ext-diagrams` | 0.1.0 | Draw generic diagrams (flowchart, swimlane, state machine, timeline, org chart) via the pinned diagram-design skill. Use when asked for a process or concept diagram. |
+| `ext-gap-discovery` | 0.1.0 | Search the pinned awesome-agent-skills index for an existing skill before writing a new one. Use when the user asks whether a skill already exists. |
+| `ext-gcp` | 0.1.0 | Route Google Cloud work (Vertex AI, BigQuery, Cloud Run, IAM) to pinned google/skills. Use when the user wants GCP-specific help. |
+| `ext-hallmark` | 0.1.0 | Build or audit websites, pages and UI components against anti-slop design rules via the pinned Hallmark. Use when building, redesigning or auditing any frontend UI. |
+| `ext-meta-muse` | 0.1.0 | Generate, edit and iterate images (hero art, textures, mockups) with Meta Muse. Use when the user asks for Meta Muse or AI-generated images. |
+| `ext-rea` | 0.1.0 | Reverse-engineer shipped artifacts (binaries, Electron bundles, APKs, .NET assemblies) via the pinned REA server. Use when a question depends on a build with no source. |
+| `ext-security-audit` | 0.1.0 | Review code or a diff for vulnerabilities via the pinned security-audit skill. Use when auditing, pen-testing or checking code at a trust boundary. |
+| `ext-seo` | 0.1.0 | Audit and set up SEO via the pinned claude-seo. Use when asked for an SEO audit, schema markup, sitemap, Core Web Vitals or AI-search readiness. |
+| `ext-slides` | 0.1.0 | Build HTML slide decks and browser presentations, or convert PPTX to web slides. Use when asked for a deck or talk slides for the browser. |
+| `ext-systems-design` | 0.1.0 | Answer system design questions (scaling, databases, caches, queues, CAP, sharding) with pinned references. Use when making an architecture or scaling decision. |
+| `ext-ui-ux` | 0.1.0 | Apply the pinned ui-ux-pro-max design toolkit. Use when the user names ui-ux-pro-max explicitly; otherwise prefer ext-hallmark for UI work. |
+| `frontend-motion-3d` | 0.1.0 | Pick the lightest stack for UI animation and 3D (CSS, GSAP, three.js) within a perf budget. Use when asked for motion, scroll effects or WebGL. |
+| `genai-engineering` | 0.1.0 | Build and harden LLM apps (RAG, agents, evals, guardrails, cost, latency). Use when an LLM feature, RAG or agent is slow, costly or hallucinating. |
+| `humanizer` | 0.1.0 | Rewrite prose or docs so they stop reading like AI output. Use when asked to humanize, de-AI, proofread or tighten text. |
+| `mcp-security-review` | 0.1.0 | Audit MCP server configs for unpinned packages, secrets, broad filesystem access, open remotes and shell wrappers. Use when installing or reviewing an MCP server. |
+| `meeting-to-actions` | 0.1.0 | Turn meeting notes or a transcript into action items with owners and dates. Use when the user pastes notes, a transcript or a call summary. |
+| `memory` | 0.1.0 | Durable local SQLite memory for episodes, facts and corrections. Use when the user says remember this, or you need a past decision, preference or fix. |
+| `memory-sync` | 0.1.0 | Mine recent session history for recurring agent mistakes, rank the patterns and write durable corrections. Use when asked for a retro on recent sessions. |
+| `ml-lifecycle` | 0.1.0 | Run an ML project from leakage-safe splits through tracking, evaluation, registry, serving and drift monitoring. Use when training, evaluating or deploying a model. |
+| `orchestrate` | 0.1.0 | Plan a multi-part goal, fan independent tasks out to roster subagents, then verify and synthesize. Use when work spans several specialties or asked to orchestrate. |
+| `pipeline-scaffold` | 0.1.0 | Scaffold a dbt model, Airflow DAG, Dagster asset or PySpark job with medallion naming and a test stub. Use when asked for new pipeline boilerplate. |
+| `pr-review` | 0.1.0 | Review a GitHub pull request for correctness bugs and scope creep. Use when asked to review a PR or check a branch before merge. |
+| `prompt-enhancer` | 0.1.0 | Classify a rough prompt's intent and rewrite it with the matching pattern. Use when asked to improve or tighten a vague prompt. |
+| `session-insights` | 0.2.0 | Prompt analytics and friction (vague prompts, corrections, tool errors, cost per intent) over past sessions. Use when the user wants prompt analytics or automation ideas. |
+| `setup-guardian` | 0.1.0 | Static health checks for this repo (stale dist, install targets, skill counts, SHA pins, CI gate). Use when changing skills, install, build or workflows. |
+| `skill-forge` | 0.1.0 | Scaffold a compliant new skill (SKILL.md, scripts, golden test stub) from a one-line idea. Use when asked to create or add a skill here. |
+| `smart-navigator` | 0.1.0 | Map an unindexed repo's manifests and tree, then trace entry points. Use when orienting in an unfamiliar codebase or scoping a change there. |
+| `spec-writer` | 0.1.0 | Turn a feature idea or bug report into a spec with scope, non-goals and acceptance criteria. Use when asked for a spec or design doc. |
+| `token-saver` | 0.1.0 | Cut input-token burn with search-before-read, line ranges, diffs, batched calls and terse output. Use when a session burns context or reads feel wasteful. |
 
 ## Subagents
 

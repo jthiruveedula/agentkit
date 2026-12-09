@@ -1,6 +1,6 @@
 ---
 name: data-storytelling
-description: Shapes analysis, metrics, a feature or a project into a memorable story with a big idea, structure, storyboard, action titles and a closing ask. Use when drafting or reviewing a deck, explainer, exec update, launch post, README hero, dashboard narrative or demo-video script.
+description: Turn analysis or a launch into a story with a big idea, storyboard and closing ask. Use when drafting a deck, exec update or narrative.
 allowed-tools: Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/story_lint.py *), Bash(python3 scripts/story_lint.py *), Read
 version: 0.1.0
 ---

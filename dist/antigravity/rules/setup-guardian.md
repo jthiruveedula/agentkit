@@ -1,5 +1,5 @@
 ---
-description: 'Static health checks for this repo: dist/ freshness, install targets, skill counts, action SHA pins, CI gate, external lock, subprocess env=. Use when changing skills, install/build/workflows, or for a repo health check.'
+description: Static health checks for this repo (stale dist, install targets, skill counts, SHA pins, CI gate). Use when changing skills, install, build or workflows.
 trigger: model_decision
 ---
 

@@ -1,6 +1,8 @@
 ---
 name: data-eng-router
-description: Detect the cloud/platform of a data engineering task (GCP, AWS, Azure, Databricks) and route to its ext-* skill. Use when asked for help with a data pipeline, ETL/ELT, warehouse, or data lake.
+description: Route a data pipeline task to its platform skill (GCP, AWS, Azure, Databricks). Use when asked for help with ETL, ELT or a data lake.
+triggers: [etl, elt, data lake, lakehouse, etl job, elt job]
+on_demand: true
 version: 0.1.0
 allowed-tools: Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/classify.py *), Bash(python3 scripts/classify.py *), Read
 ---

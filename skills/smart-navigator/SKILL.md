@@ -1,6 +1,8 @@
 ---
 name: smart-navigator
-description: Structure-first repo recon: map manifests and a 2-level tree, then trace entry points instead of reading file by file. Use when in an unfamiliar codebase, finding where something lives or what calls it, or before scoping a change.
+description: Map an unindexed repo's manifests and tree, then trace entry points. Use when orienting in an unfamiliar codebase or scoping a change there.
+triggers: [unfamiliar repo, unfamiliar codebase, oriented, orient, laid out, project layout, repo layout, entry points, map the repo, map the manifests, new codebase, just cloned, no code index, codebase tour]
+on_demand: true
 version: 0.1.0
 allowed-tools: Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/map.py *), Bash(python3 scripts/map.py *), Read
 ---

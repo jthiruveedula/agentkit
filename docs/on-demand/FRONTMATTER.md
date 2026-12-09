@@ -30,13 +30,14 @@ parser:
 | Key | Required | Rule |
 |---|---|---|
 | `name` | Yes | kebab-case, and equal to the skill's directory name |
-| `description` | Yes | 40–500 characters, and says when to use the skill ("Use when …") |
+| `description` | Yes | 40–500 characters and at most 25 words, and says when to use the skill ("Use when …"). It is the skill's whole line in the on-demand index, so keep it short |
 | `version` | Yes | Copied to the manifest as written |
-| `triggers` | No | A list of non-empty phrases, such as `triggers: [standup, status report]`. Defaults to `[]`. An empty item, a trailing comma or a bare `triggers:` fails the build: write `[]` or leave the key out |
+| `triggers` | No | A list of non-empty phrases, such as `triggers: [standup, status report]`. Defaults to `[]`, but a skill that says `on_demand: true` needs at least one. An empty item, a trailing comma or a bare `triggers:` fails the build: write `[]` or leave the key out. The router stems each word and drops common words such as `from`, `of` and `less` before it matches a whole phrase, so `from bigquery` matches like `bigquery` alone |
 | `on_demand` | No | `true` or `false`, in lower case. Defaults to `true`. `True`, `yes` and `1` fail the build. The router and the installer (Scopes 2 and 3) decide what `false` does |
 
-[`scripts/validate.py`](../../scripts/validate.py) checks the three required keys. The
-build checks `triggers` and `on_demand`.
+[`scripts/validate.py`](../../scripts/validate.py) checks the three required keys, the
+25-word limit, and that a skill marked `on_demand: true` has triggers. The build checks the
+format of `triggers` and `on_demand`.
 
 `triggers` and `on_demand` go only to the manifest. Other keys, such as `allowed-tools`,
 `model` and `globs`, go only to the per-tool files in `dist/`.

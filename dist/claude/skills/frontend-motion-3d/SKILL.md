@@ -1,6 +1,6 @@
 ---
 name: frontend-motion-3d
-description: Pick the lightest stack for UI animation and 3D (CSS/Motion, GSAP+ScrollTrigger, three.js/R3F, HyperFrames) within a perf and a11y budget. Use when asked for animations, scroll effects, 3D/WebGL, motion design, interactive heroes.
+description: Pick the lightest stack for UI animation and 3D (CSS, GSAP, three.js) within a perf budget. Use when asked for motion, scroll effects or WebGL.
 allowed-tools: Read, Edit, Write, Grep
 version: 0.1.0
 ---

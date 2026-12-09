@@ -1,6 +1,8 @@
 ---
 name: doc-standards
-description: Apply a consistent professional house style (palette, type, tables/charts, layout) to Word, Excel, PDF or PowerPoint files. Use when creating, formatting or polishing a docx/xlsx/pdf/pptx or when asked to "look professional".
+description: Apply a professional house style to Word, Excel, PDF or PowerPoint files. Use when creating, formatting or polishing a docx, xlsx, pdf or pptx.
+triggers: [docx, xlsx, house style, look professional, looks professional, look corporate, looks corporate, corporate, excel report, word document, polish pdf, format pdf]
+on_demand: true
 version: 0.1.0
 allowed-tools: Read
 ---

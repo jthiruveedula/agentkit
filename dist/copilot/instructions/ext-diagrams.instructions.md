@@ -1,5 +1,5 @@
 ---
-description: Route diagram requests to the pinned cathrynlavery/diagram-design skill. Use when the user wants an architecture diagram, flowchart, sequence or system diagram from the external diagram-design recipes.
+description: Draw generic diagrams (flowchart, swimlane, state machine, timeline, org chart) via the pinned diagram-design skill. Use when asked for a process or concept diagram.
 ---
 
 # External: diagram-design

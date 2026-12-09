@@ -4,8 +4,9 @@
 Also validates agents/*.md (see check_agents).
 
 Checks: frontmatter parses, required keys present, name is kebab-case and
-matches its directory, description length 40-500 chars and states a
-trigger, no duplicate names, no broken relative links, no obvious secrets
+matches its directory, description length 40-500 chars and at most 25
+words and states a trigger, on_demand skills declare non-empty
+triggers, no duplicate names, no broken relative links, no obvious secrets
 (SKILL.md plus text files under each skill's reference/, scripts/ and
 tests/ dirs), and external/skills.lock.json conforms to
 external/skills.lock.schema.json (required fields and types per source).
@@ -55,6 +56,7 @@ SCAN_SUBDIRS = ("reference", "scripts", "tests")
 SCAN_SUFFIXES = (".md", ".py", ".sh", ".js", ".json", ".yml", ".yaml", ".toml")
 
 REQUIRED_KEYS = ("name", "description", "version")
+MAX_DESC_WORDS = 25  # keeps the on-demand index line short
 
 # Skills allowed a bare `Bash` in allowed-tools (it pre-approves every shell
 # command while the skill is active). Map skill name -> reason. Keep empty:
@@ -361,6 +363,21 @@ def validate():
         if desc and "use when" not in desc.lower():
             errors.append(
                 '%s: description must state a trigger ("Use when ...")' % origin
+            )
+        if desc and len(desc.split()) > MAX_DESC_WORDS:
+            errors.append(
+                "%s: description is %d words, must be %d or fewer"
+                % (origin, len(desc.split()), MAX_DESC_WORDS)
+            )
+        triggers = meta.get("triggers")
+        if meta.get("on_demand") == "true" and not (
+            isinstance(triggers, list)
+            and triggers
+            and all(isinstance(t, str) and t.strip() for t in triggers)
+        ):
+            errors.append(
+                "%s: on_demand skill needs a non-empty triggers list like [a, b]"
+                % origin
             )
 
         body_lines = len(body.splitlines())

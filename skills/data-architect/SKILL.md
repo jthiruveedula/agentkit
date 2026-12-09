@@ -1,6 +1,8 @@
 ---
 name: data-architect
-description: Decide data platform trade-offs (storage, compute, orchestration, batch vs streaming) and record an ADR. Use when choosing a warehouse/orchestrator, streaming vs batch, dbt vs Spark, designing a pipeline architecture, or "should I use X or Y".
+description: Decide data platform trade-offs (warehouse, orchestrator, batch vs streaming) and record an ADR. Use when choosing between data tools or architectures.
+triggers: [adr, trade-offs, tradeoffs, snowflake, streaming or batch, batch or streaming, batch vs streaming, airflow or dagster, dagster or airflow, dbt or spark, spark or dbt, orchestrator, choose a warehouse, warehouse choice, pick an orchestrator]
+on_demand: true
 version: 0.1.0
 allowed-tools: Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/adr.py *), Bash(python3 scripts/adr.py *), Read, Write
 ---

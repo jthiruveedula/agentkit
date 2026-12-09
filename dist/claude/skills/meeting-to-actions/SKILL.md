@@ -1,6 +1,6 @@
 ---
 name: meeting-to-actions
-description: Convert meeting notes or a transcript into action items with owners and dates. Use when the user pastes meeting notes, a transcript or call summary and wants action items extracted.
+description: Turn meeting notes or a transcript into action items with owners and dates. Use when the user pastes notes, a transcript or a call summary.
 version: 0.1.0
 ---
 

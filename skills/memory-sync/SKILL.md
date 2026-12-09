@@ -1,6 +1,8 @@
 ---
 name: memory-sync
-description: Mine recent session history for recurring agent mistakes, rank repeated patterns, and write durable corrections. Use when the user asks for a retro on recent sessions, recurring agent errors, or to make agents faster.
+description: Mine recent session history for recurring agent mistakes, rank the patterns and write durable corrections. Use when asked for a retro on recent sessions.
+triggers: [retro, recurring mistakes, repeated mistakes, recurring errors, durable corrections, agent keeps, agent keep, keep making, keeps making, agents faster]
+on_demand: true
 version: 0.1.0
 allowed-tools: Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/rank_patterns.py *), Bash(python3 scripts/rank_patterns.py *), Bash(python3 ../memory/scripts/memory.py *), Read, Edit, Write, Grep
 ---

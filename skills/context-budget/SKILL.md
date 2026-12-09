@@ -1,6 +1,8 @@
 ---
 name: context-budget
-description: Pause long Claude Code sessions at a token budget: write a checkpoint, ask for /compact or /clear, auto-reinject on resume. Use when the user wants session token monitoring, a context budget, or pause/resume on long runs.
+description: Pause long sessions at a token budget, checkpoint, then resume after /compact or /clear. Use when the user wants a context budget or token monitoring.
+triggers: [token budget, context budget, budget monitor, pause session, session token, checkpoint resume]
+on_demand: true
 version: 0.1.0
 allowed-tools: Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/budget_hook.py *), Bash(python3 scripts/budget_hook.py *), Bash(python3 ../context-compressor/scripts/checkpoint.py lint *), Read, Write
 ---

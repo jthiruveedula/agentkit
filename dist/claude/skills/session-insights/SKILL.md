@@ -1,6 +1,6 @@
 ---
 name: session-insights
-description: Prompt analytics and friction report over past Claude Code sessions (vague prompts, corrections, tool errors, cost per intent, repeated prompts) with ranked fixes, an HTML dashboard and drafted slash commands. Use when the user wants prompt analytics, a session retro, or to know what to automate.
+description: Prompt analytics and friction (vague prompts, corrections, tool errors, cost per intent) over past sessions. Use when the user wants prompt analytics or automation ideas.
 allowed-tools: Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/insights.py *), Bash(python3 scripts/insights.py *), Bash(python3 ../memory-sync/scripts/rank_patterns.py *), Read
 version: 0.2.0
 ---

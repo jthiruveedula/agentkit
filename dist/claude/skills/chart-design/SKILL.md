@@ -1,6 +1,6 @@
 ---
 name: chart-design
-description: Pick the chart form that answers the question, then make it honest, accessible and good-looking in any medium (SVG, D3, Vega, Recharts, matplotlib, plotly, dashboards). Use when creating, reviewing or restyling a chart, graph, plot, KPI tile or dashboard, or choosing chart colours.
+description: Pick an honest, accessible chart form and colours. Use when creating, reviewing or restyling a chart, plot, graph, KPI tile or dashboard.
 allowed-tools: Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/chart_check.py *), Bash(python3 scripts/chart_check.py *), Read, Edit, Write, Grep
 version: 0.1.0
 ---

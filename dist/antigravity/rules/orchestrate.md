@@ -1,5 +1,5 @@
 ---
-description: Lead persona that plans a multi-part goal, fans independent tasks out to roster subagents, verifies, and synthesizes. Use when work spans several specialties, or user says "orchestrate", "fan out", "plan and delegate".
+description: Plan a multi-part goal, fan independent tasks out to roster subagents, then verify and synthesize. Use when work spans several specialties or asked to orchestrate.
 trigger: model_decision
 ---
 

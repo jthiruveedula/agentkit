@@ -1,6 +1,8 @@
 ---
 name: mcp-security-review
-description: Audit MCP server config for security risks: unpinned packages, secrets, broad filesystem access, unauthenticated remotes, shell wrappers. Use when adding an MCP server or reviewing .mcp.json or claude_desktop_config.json.
+description: Audit MCP server configs for unpinned packages, secrets, broad filesystem access, open remotes and shell wrappers. Use when installing or reviewing an MCP server.
+triggers: [mcp server, mcp json, mcp config, mcp server config, claude desktop config, review mcp, audit mcp, mcp security, unpinned, mcpservers]
+on_demand: true
 version: 0.1.0
 allowed-tools: Read, Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/mcp_scan.py *), Bash(python3 scripts/mcp_scan.py *), Bash(python3 skills/mcp-security-review/scripts/mcp_scan.py *), Grep, Glob
 ---

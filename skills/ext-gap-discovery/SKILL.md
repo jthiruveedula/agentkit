@@ -1,6 +1,8 @@
 ---
 name: ext-gap-discovery
-description: Search the pinned VoltAgent/awesome-agent-skills index for an existing skill. Use when the user wants a capability this repo lacks and asks what already exists before authoring a new skill.
+description: Search the pinned awesome-agent-skills index for an existing skill before writing a new one. Use when the user asks whether a skill already exists.
+triggers: [already a skill, skill already, existing skill, skills index, agent skills, skill exists, have a skill, find a skill, awesome agent skills]
+on_demand: true
 version: 0.1.0
 allowed-tools: Bash(./scripts/sync-external.sh *), Read, Grep
 ---

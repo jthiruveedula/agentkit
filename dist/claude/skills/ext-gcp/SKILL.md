@@ -1,6 +1,6 @@
 ---
 name: ext-gcp
-description: Route Google Cloud tasks to the pinned google/skills collection. Use when the user wants GCP-specific help (Vertex AI, BigQuery, Cloud Run, IAM) from vendor skills.
+description: Route Google Cloud work (Vertex AI, BigQuery, Cloud Run, IAM) to pinned google/skills. Use when the user wants GCP-specific help.
 allowed-tools: Bash(./scripts/sync-external.sh *), Read, Grep
 version: 0.1.0
 ---

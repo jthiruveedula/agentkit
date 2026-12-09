@@ -1,6 +1,8 @@
 ---
 name: daily-standup
-description: Summarize commits, closed issues/PRs and open threads since the last standup into 3 lines (did/doing/blocked). Use when the user asks for a standup update, status report, or "what did I do yesterday".
+description: Summarize commits, closed issues and PRs since the last standup into did, doing and blocked. Use when asked for a standup or status update.
+triggers: [standup, stand-up, status update, status report, yesterday, did doing blocked]
+on_demand: true
 version: 0.1.0
 allowed-tools: Bash(git log *), Bash(git config user.email), Bash(gh pr list *), Bash(gh issue list *)
 ---

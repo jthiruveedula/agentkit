@@ -1,6 +1,8 @@
 ---
 name: ext-rea
-description: Route reverse-engineering of shipped artifacts (binaries, Electron/JS bundles, APKs, .NET, model files, crash reports, live sites) to the pinned REA MCP server. Use when a question depends on a build, package or runtime with no source available.
+description: Reverse-engineer shipped artifacts (binaries, Electron bundles, APKs, .NET assemblies) via the pinned REA server. Use when a question depends on a build with no source.
+triggers: [reverse engineer, reverse-engineer, decompile, decompiler, apk, electron app, no source available, minified bundle, obfuscated, disassemble, ipa, dll, firmware]
+on_demand: true
 version: 0.1.0
 allowed-tools: Read
 ---

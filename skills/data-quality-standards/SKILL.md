@@ -1,6 +1,8 @@
 ---
 name: data-quality-standards
-description: Apply schema, freshness, volume, idempotency and PII checks to a data pipeline before it ships. Use when writing tests for a dbt model/pipeline, reviewing a pipeline PR, or asked "what checks should this have".
+description: Add schema, freshness, volume, idempotency and PII checks to a data pipeline. Use when writing pipeline or dbt tests, or asked what checks it needs.
+triggers: [freshness, idempotency, idempotent, pii, pii checks, schema checks, schema tests, schema drift, null tests, null checks, data quality, row volume, volume checks, row count, checks dbt model, dbt model checks, pipeline checks, checks pipeline]
+on_demand: true
 version: 0.1.0
 allowed-tools: Read, Edit, Grep
 ---
