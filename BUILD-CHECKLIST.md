@@ -16,7 +16,7 @@ blocker.
 | 1 | Manifest + generator + CI staleness check | Done, pushed | `fd00276` (manifest module and generator), `83ec380` (frontmatter spec, decisions 12–19), `462d48c` (CI verify step, attest job). See the [Scope 1 record](#scope-1-record) |
 | 2 | Router + tier loading | Done, pushed | `e2518b1` (router, hook, usage log, one-preload cap, CI selftest step), `e7b9e44` (threshold calibration); decisions 20–27. See the [Scope 2 record](#scope-2-record) |
 | 3 | Installer + setup guardian | Done, pushed | `2230207` (guardian checks), `6ec2664` (installer `--ondemand`, manifest gate, `attest`, leak migration), `6ddfdcd` (`install.ps1` parity, Windows CI smoke), `fdde5e2` (wheel installer sync), `72edbfd` (smoke ShellCheck fix). See the [Scope 3 record](#scope-3-record) |
-| 4 | Migrate every skill + benchmark | Not started | Every skill in `skills/`, counted at run time (decision 3; 46 skills and 12 subagents at `1b4a8d9`), plus the `/context` cross-check (decision 8). G0 acceptance is release-blocking: "hi", "hello", "thanks", "good morning" and "ok" load zero skills and are logged |
+| 4 | Migrate every skill + benchmark | Done, pushed | `33364b3` (Scope 3 merged), `4c317e7` (hooks on install), `2298e60` (G0 measured from a real install), `6ba7222` (golden set and sealed holdout), `e4379eb` (benchmark, gates, short-question promotion), `10d5c65` (46 skills migrated), `ff5f9bd` (CI gates), `5fb4b1a` (evidence pack, `/context` cross-check), `91932b2` (benchmark and router under coverage); decisions 34–43. See the [Scope 4 record](#scope-4-record) |
 | 5 | Docs + release | Not started | The PR opens here and logs every admin action |
 
 ## Targets
@@ -24,18 +24,31 @@ blocker.
 Budgets come from the Scope 0 baseline (G0 today: 3,338 tokens). Each one is
 re-measured with the harness, never asserted.
 
-- [ ] G0/G1 startup ≤166 tokens (≥95% cut)
-- [ ] Release floor ≤333 tokens (90% cut): 90–94% releases with an honest
-      report; below 90% does not release
-- [ ] Startup ≤667 tokens (≥80% cut)
-- [ ] Index ≤~50 tokens per skill, loaded on demand for G2 and above, never
-      at startup (decision 2; a full index is 2,300 tokens)
-- [ ] At most 1–2 full skills loaded per task, subagent preloads included
-      (decision 9)
-- [ ] G0 prompts load zero skills, and the decision is logged
-- [ ] Routing accuracy ≥95%
-- [ ] Zero full-set loads
-- [ ] Zero golden-set regression
+- [x] G0/G1 startup ≤166 tokens (≥95% cut): 139 tokens on an `--ondemand`
+      install, a 95.8% cut (`/context` cross-check: 209 against 4,247, a
+      95.1% cut)
+- [x] Release floor ≤333 tokens (90% cut): 90–94% releases with an honest
+      report; below 90% does not release. Met: 139
+- [x] Startup ≤667 tokens (≥80% cut): 139 on `--ondemand`. `--full`, still
+      the default, reads 2,544 (a 23.8% cut); Scope 5 sets the default
+- [x] Index ≤~50 tokens per skill, loaded on demand for G2 and above, never
+      at startup (decision 2; a full index is 2,300 tokens): each skill's
+      index line is at most 47 tokens (mean 40.2; all 46 total 1,872). The
+      gateway lists no skill; the router reads `skills/manifest.json` in
+      code and names at most two SKILL.md files
+- [x] At most 1–2 full skills loaded per task, subagent preloads included
+      (decision 9): at most 2 per prompt on the golden set and the holdout;
+      8 of 12 subagents preload one skill each (max 787 tokens), the
+      `validate.py` cap (decision 26)
+- [x] G0 prompts load zero skills, and the decision is logged: golden 5/5,
+      holdout 4/4, and the installed hooks 5/5 with one log line each
+- [x] Routing accuracy ≥95%: golden 98.8% (161 prompts), sealed holdout
+      96.8% (62 prompts, scored once)
+- [x] Zero full-set loads: 0 on the golden set and the holdout
+- [x] Zero golden-set regression: the golden set is new in Scope 4, and
+      every CI test cell fails below 95%. Its two misses (`g151`, `g154`,
+      multi-skill prompts that load one of their two skills) are in the
+      evidence pack
 
 ## Gates on every scope's head
 
@@ -291,6 +304,80 @@ Gates on `72edbfd`:
 | commitlint rules (all five commits) | Pass |
 | CI run 47984506572 (dispatched on `72edbfd`) | Pass: lint (ShellCheck, PowerShell syntax, Markdown links), the test matrix (Ubuntu, Windows and macOS, Python 3.10–3.13) with the Windows on-demand smoke, packaging, npm audit, gitleaks, CodeQL (Python and JavaScript/TypeScript), workflow lint, prompt-analytics and attest. Branch name, commitlint and dependency review run on pull requests only, so they were skipped |
 
+## Scope 4 record
+
+- Commits: `33364b3` (Scope 3 merged in), `4c317e7` (`--ondemand`
+  registers the gateway and router hooks, decision 34), `2298e60` (G0 and
+  greeting routing measured from a real install), `6ba7222` (golden set and
+  sealed holdout), `e4379eb` (benchmark, `gates.yaml`, short-question
+  promotion), `10d5c65` (all 46 skills migrated to short descriptions and
+  triggers), `ff5f9bd` (CI gates), `5fb4b1a` (evidence pack and `/context`
+  cross-check) and `91932b2` (benchmark and router selftest under
+  coverage). Two commit bodies were rewrapped for commitlint (decision 43),
+  so these hashes replace `9af15f9`, `6d026ad`, `584829c`, `3f16a5b`,
+  `64b743f`, `a588c11`, `de4965d`, `39d3f10` and `1b06565`; every tree is
+  unchanged. The hash of the commit that closes Scope 4 is in the Scope 4
+  report.
+- Skills: 46 skills and 12 subagents, counted at run time (decision 3).
+  Every description is 25 words or fewer and every on-demand skill has
+  triggers; `validate.py` fails either (decision 36). All 46 are
+  `on_demand`.
+- Tokens: an `--ondemand` install reads G0 139 tokens (the 556-character
+  gateway; 0 skills and 0 agents listed) against the 3,338 baseline, a
+  95.8% cut: the 95% target (≤166) and the 90% floor (≤333) are both met.
+  `--full` reads 2,544 (23.8%). The `/context` cross-check, run with Claude
+  Code 2.1.296 and no API call, reads 209 against 4,247 at `1b4a8d9`, a
+  95.1% cut; `--full` reads 3,177 (25.2%) (decisions 8 and 41).
+- Greetings (release-blocking): "hi", "hello", "thanks", "good morning" and
+  "ok" load zero skills and log G0: golden 5/5, holdout 4/4, and the
+  installed hooks 5/5 with one log line per prompt.
+- Routing: golden 161 prompts, 98.8% (single 138/138, none 12/12, multi
+  4/6, greetings 5/5; misses `g151` and `g154`). Sealed holdout, 62
+  prompts scored once: 96.8%. False loads: golden 0%, holdout 1.6%.
+  Full-set loads: 0. At most 2 skills per prompt. Mean tokens loaded per
+  routed prompt: golden 538, holdout 507, against 26,535 for the full set.
+  Every prompt routes the same way twice.
+- Subagent preloads: 8 of 12 agents, max 787 tokens (decision 26 cap).
+- Router latency, p95 in-process: G0 0.00 ms, G2 5.75 ms (limit 40 ms).
+- Coverage: 75.93% (floor 74%), with no new test file or test function
+  (decision 42).
+- Evidence: `docs/on-demand/EVIDENCE.md` and `docs/on-demand/evidence/`.
+- Open: the Copilot, Cursor and Antigravity runtime paths are unverified
+  (they have no prompt hook; decision 34). Live `/context` counts through
+  the API need the owner to sign the CLI in again. `gh attestation verify`
+  against `main` has not run. `g151` and `g154` are multi-skill prompts
+  that load one of their two skills.
+- Admin actions: see the [admin-action log](#admin-action-log).
+
+Gates on `91932b2`:
+
+| Gate | Result |
+|---|---|
+| `scripts/validate.py` (includes the secrets scan) | 46 skills clean |
+| Secrets and PII scan of the branch diff | Clean (the only matches are the public repo slug) |
+| `scripts/build.py --check` | `dist/` matches source (527 files) |
+| `scripts/build.py --verify-manifest` | 46 skills verified |
+| Root pytest | 357 passed; coverage 75.93% (floor 74%) |
+| prompt-analytics pytest | 123 passed, 1 skipped |
+| Viz pytest | 17 passed, 1 skipped |
+| `tsc` | Pass |
+| `vitest` | 468 of 468 passed (49 files) |
+| Dashboard contrast check | Pass |
+| Dashboard bundle | 490,197 B gzip (limit 507,904) |
+| npm audit (root and dashboard) | 0 vulnerabilities |
+| `npm pack` | Pass |
+| ruff check and format | Clean (255 files formatted) |
+| zizmor | No findings (1 ignored, 18 suppressed) |
+| ShellCheck | Clean |
+| `router.py --selftest` | 61 checks passed |
+| `benchmark_routing.py --set golden` | 98.8% of 161; every golden gate in `gates.yaml` and the determinism check pass |
+| `measure_startup_tokens.py --ondemand` | 139 tokens, a 95.8% cut; greetings 5/5 G0 with 5 log lines |
+| Python 3.10: compile, router selftest, benchmark and validate | Pass |
+| Smoke install (POSIX, on-demand hooks added and removed) and `check_site` | Pass |
+| `classify --selftest` | 31 of 31 golden intent cases passed |
+| Conventional-commit rules, hand-checked on all 25 branch commits (config-conventional) | Pass after the decision 43 rewrite |
+| CI run 48207906526 (dispatched on `1b06565`, the same tree as `91932b2`) | Pass: lint, workflow lint, the test matrix (Ubuntu, Windows and macOS, Python 3.10–3.13) with the golden benchmark in every cell and the G0 measure on the POSIX cells, packaging, npm audit, gitleaks, CodeQL (Python and JavaScript/TypeScript), prompt-analytics and attest. Branch name, commitlint and dependency review run on pull requests only, so they were skipped |
+
 ## Review panel
 
 An eight-persona review panel (AI platform, developer experience, security,
@@ -340,6 +427,22 @@ Scope 3, under the same delegation. No admin-only action was needed:
   and 47984506572, plus the run on the closing commit). Pushing and
   dispatching need write access, not admin.
 
+Scope 4, under the same delegation. No admin-only action was needed:
+
+- `ci.yml` (`ff5f9bd`): every test cell runs `scripts/benchmark_routing.py
+  --set golden`, and the POSIX cells run
+  `scripts/measure_startup_tokens.py --ondemand`. It adds two steps to the
+  existing test job and no job, permission, secret or action; zizmor is
+  clean.
+- The branch history was rewritten with `git filter-branch --msg-filter`
+  to wrap two commit bodies that broke commitlint's
+  `body-max-line-length` (decision 43); every tree is unchanged.
+  `feat/on-demand-skills` was force-pushed with `--force-with-lease`
+  before any pull request was open.
+- CI was dispatched by hand on `feat/on-demand-skills` (run 48207906526 on
+  `1b06565`, the same tree as `91932b2`). Pushing, force-pushing a feature
+  branch and dispatching need write access, not admin.
+
 ## Decisions
 
 The owner delegated these calls at the close of Scope 0. Each one replaces an
@@ -370,7 +473,9 @@ open item from the baseline and gives its reason.
    is 0.53 points (74.53%). Each scope reports coverage at its head, and a
    scope below the floor is not done.
 8. **`/context` calibration.** Done in Scope 4 against a live session, as a
-   cross-check of decision 1.
+   cross-check of decision 1. It ran locally with Claude Code 2.1.296 and no
+   API call, since the CLI's sign-in had expired: 209 tokens on-demand
+   against 4,247 at `1b4a8d9` (decision 41).
 9. **Subagent preloads.** They count against the 1–2 full skills per task,
    per context window (the main session or one spawned subagent). Scope 2
    caps each subagent at one preloaded skill; the rest load on demand.
@@ -595,3 +700,41 @@ Decisions 34 onward were made in Scope 4 under the same delegation.
     gate verified. Copilot, Cursor and Antigravity have no prompt hook:
     giving them a route is a Scope 5 prerequisite before on-demand becomes
     the default.
+35. **Name weight.** A skill-name word scores 1.5, not 2.0, so a lone name
+    word such as "setup" or "loop" no longer loads a skill; a trigger phrase
+    (10.0) still does.
+36. **Short frontmatter.** `validate.py` fails a description over 25 words
+    and an `on_demand` skill with no triggers; `FRONTMATTER.md` documents
+    both. All 46 skills were rewritten to pass.
+37. **Short-question promotion.** A G1 prompt loads one skill only on a
+    trigger-phrase match; a manifest refusal loads nothing.
+38. **Benchmark.** `golden.jsonl` holds 161 prompts (138 single-skill, 12
+    no-skill, 6 multi-skill, 5 greetings). `holdout.jsonl` holds 62 prompts
+    sealed by sha256: scored once, never read or tuned against. Every
+    prompt routes twice to prove determinism. `gates.yaml` sets golden
+    ≥95%, holdout ≥90%, false loads ≤5%, zero full-set loads, ≤2 skills per
+    task and every greeting G0.
+39. **Variant B rejected.** Variant B counted a second skill with its own
+    trigger hit as strong, so a multi-skill prompt would load both. It
+    regressed the single-skill rows `g014`, `g056` and `g122`, so it was
+    dropped and multi-skill stays at 4 of 6.
+40. **CI gates.** Every test cell runs the golden benchmark. The G0 measure
+    installs `--ondemand` into a throwaway HOME with bash, so only the POSIX
+    cells run it.
+41. **`/context` run.** It ran locally with Claude Code 2.1.296 and no API
+    call because the CLI's sign-in had expired. Signing in again is the
+    owner's action, so live API counts stay open.
+42. **Coverage.** The router and benchmark pulled root coverage under the
+    74% floor. The existing golden wrapper test now also scores the golden
+    set and runs the router selftest in-process (75.93%). No test file or
+    test function was added, and the floor is unchanged.
+43. **Commit-message rewrite.** `3f16a5b` and `9af15f9` had one-line bodies
+    of 175 and 163 characters, over commitlint's 100-character
+    `body-max-line-length`, which CI checks only on pull requests.
+    `git filter-branch --msg-filter` rewrapped them at 72 columns before any
+    pull request was open. Every tree is unchanged; the nine Scope 4 hashes
+    changed: `9af15f9` → `33364b3`, `6d026ad` → `4c317e7`, `584829c` →
+    `2298e60`, `3f16a5b` → `6ba7222`, `64b743f` → `e4379eb`, `a588c11` →
+    `10d5c65`, `de4965d` → `ff5f9bd`, `39d3f10` → `5fb4b1a` and `1b06565` →
+    `91932b2`. The evidence JSON files keep `de4965d`, the hash they were
+    measured at.

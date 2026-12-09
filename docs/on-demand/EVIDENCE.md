@@ -1,6 +1,9 @@
 # On-demand skills: Scope 4 evidence
 
-Measured at `de4965d` on `feat/on-demand-skills`. Gate values come from
+Measured at `ff5f9bd` on `feat/on-demand-skills`, which was `de4965d` before
+the commit-message rewrite of [decision 43](../../BUILD-CHECKLIST.md#decisions).
+The tree is unchanged; the JSON files in `evidence/` keep `de4965d`, the
+hash they were measured at. Gate values come from
 [`gates.yaml`](gates.yaml). Tokens are chars // 4 of the text AgentKit puts
 in front of the model ([decision 1](../../BUILD-CHECKLIST.md#decisions));
 [BASELINE.md](BASELINE.md) defines the method and the 3,338-token baseline.
@@ -51,8 +54,8 @@ holds under both measures:
 | Install | `/context` | chars // 4 |
 |---|---|---|
 | Baseline `1b4a8d9`, full | 4,247 | 3,338 |
-| `de4965d`, `--full` | 3,177 (25.2% cut) | 2,544 (23.8% cut) |
-| `de4965d`, `--ondemand` | 209 (95.1% cut) | 139 (95.8% cut) |
+| `ff5f9bd`, `--full` | 3,177 (25.2% cut) | 2,544 (23.8% cut) |
+| `ff5f9bd`, `--ondemand` | 209 (95.1% cut) | 139 (95.8% cut) |
 
 Limits: `/context` ran locally with no API call, so these are Claude Code's
 estimates, not API token counts. Live API counts were not taken because the
