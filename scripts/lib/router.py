@@ -113,6 +113,23 @@ GATEWAY = (
     'mid-task, run python3 "{router}" need "<need>" and read what it names. '
     "A third skill needs the user's yes."
 )
+# Hosts with no prompt hook (Copilot, Cursor, Antigravity) get the gateway as
+# an always-on rule file; with no hook to route each prompt, the rule asks the
+# model to run "need" itself before a task.
+STATIC = (
+    "AgentKit skills load on demand; none are listed. G0 greeting / G1 quick "
+    "question: no skill; a bare greeting with nothing pending gets a reply of "
+    "20 words or fewer, no tools. G2-G4 task: first run "
+    '%s "{router}" need "<the task in a few words>" and read only the '
+    "SKILL.md files it names (at most two), once. It names none: no skill. "
+    "A skill never loads another; mid-task, run need again for a new need. "
+    "A third skill needs the user's yes."
+)
+HOST_FRONT = {
+    "copilot": '---\napplyTo: "**"\n---\n\n',
+    "cursor": "---\nalwaysApply: true\n---\n\n",
+    "antigravity": "---\ntrigger: always_on\n---\n\n",
+}
 FACTORY = (
     "Factory run: plan first; give each subagent only its task, its lane "
     'context and at most one skill, picked with: %s need "<need>".'
@@ -127,7 +144,8 @@ REFUSED = (
     "loaded. Work without skills and tell the user to run: %s"
 )
 USAGE = (
-    'usage: router.py route "<message>" | need "<need>" | hook | gateway'
+    'usage: router.py route "<message>" | need "<need>" | hook'
+    " | gateway [--host copilot|cursor|antigravity [--python CMD] [--out FILE]]"
     " | hooks add|remove|check SETTINGS [--python CMD] [--backup-dir DIR]"
     " | --selftest"
 )
@@ -420,6 +438,22 @@ def hook_output(raw, root=REPO_ROOT, loader=None, path=None):
 
 def gateway_text():
     return GATEWAY.replace("{router}", ROUTER)
+
+
+def static_gateway_text(host, python="python3"):
+    """The gateway as a rule file for a host with no prompt hook.
+
+    Quoted like a hook command (_handler); a quote or control character in
+    either path would break out of the command, so it is refused.
+    """
+    for value in (ROUTER, python):
+        if re.search(r'["\x00-\x1f]', value):
+            raise ValueError("refusing a gateway rule for path %r" % value)
+    python = python.replace("\\", "/")
+    if not re.match(r"^[\w./:-]+$", python):
+        python = '"%s"' % python
+    text = (STATIC % python).replace("{router}", ROUTER.replace("\\", "/"))
+    return HOST_FRONT[host] + text
 
 
 class SettingsError(ValueError):
@@ -829,6 +863,24 @@ def selftest():
             )
 
         check("gateway text within 166 tokens", len(gateway_text()) // 4 <= 166)
+        for host, front in sorted(HOST_FRONT.items()):
+            text = static_gateway_text(host)
+            check(
+                "%s gateway rule within 166 tokens" % host,
+                len(text) // 4 <= 166
+                and text.startswith(front)
+                and '"%s" need' % ROUTER.replace("\\", "/") in text,
+            )
+        check(
+            "gateway rule quotes a spaced python",
+            '"/opt/my py/python3" "'
+            in static_gateway_text("cursor", "/opt/my py/python3"),
+        )
+        try:
+            static_gateway_text("cursor", 'py"; rm -rf ~; "')
+            check("gateway rule refuses a quote in the python path", False)
+        except ValueError:
+            check("gateway rule refuses a quote in the python path", True)
 
         hk = tmp / "hooks"
         hk.mkdir()
@@ -952,6 +1004,28 @@ def main(argv):
         return selftest()
     if argv == ["gateway"]:
         print(gateway_text())
+        return 0
+    if argv[:2] == ["gateway", "--host"] and len(argv) in (3, 5, 7):
+        opts = dict(zip(argv[3::2], argv[4::2]))
+        if (
+            argv[2] not in HOST_FRONT
+            or len(opts) * 2 != len(argv) - 3
+            or not set(opts) <= {"--python", "--out"}
+        ):
+            print(USAGE, file=sys.stderr)
+            return 2
+        try:
+            text = static_gateway_text(argv[2], opts.get("--python", "python3"))
+        except ValueError as exc:
+            _warn(str(exc))
+            return 2
+        if "--out" not in opts:
+            print(text)
+            return 0
+        # --out writes UTF-8 with LF endings itself, so no shell redirect can
+        # re-encode the rule (Windows PowerShell 5.1 `>` writes UTF-16LE).
+        with open(opts["--out"], "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(text + "\n")
         return 0
     if len(argv) >= 3 and argv[0] == "hooks" and argv[1] in ("add", "remove", "check"):
         return hooks_main(argv[1], argv[2], argv[3:])

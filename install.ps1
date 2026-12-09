@@ -21,18 +21,22 @@
 .PARAMETER DryRun
   Print what would happen without touching the filesystem.
 .PARAMETER OnDemand
-  Install only the Tier 0 skills (skills\manifest.json entries with
-  on_demand false), no agents/workflows, and record the verified skill index
-  ($STATE\index.json) and this clone's path ($STATE\home). Makes no network
-  calls. Needs a git clone and python: the manifest must pass
+  The default. Install only the Tier 0 skills (skills\manifest.json entries
+  with on_demand false), no agents/workflows, and record the verified skill
+  index ($STATE\index.json) and this clone's path ($STATE\home). Copilot,
+  Cursor and Antigravity get one always-on gateway rule (agentkit-gateway.*)
+  that runs scripts\lib\router.py to pick the skills a task needs. Makes no
+  network calls. Needs a git clone and python: the manifest must pass
   `python scripts/build.py --verify-manifest`; outside a git checkout it also
   needs a prior `.\install.ps1 attest`. Cannot be combined with -WithExternal
-  or -WithBoost. The mode is saved in $STATE\mode and re-applied by later runs
-  and -Upgrade until you pass -Full. Switching modes backs up the old global
-  config to $STATE\backups\<UTC timestamp>\ before removing anything no
-  longer wanted (including legacy ~\AGENTS.md and copilot-instructions.md).
+  or -WithBoost. With no flag and no saved mode it is used when this copy can
+  run it; otherwise the install falls back to -Full and says why. The mode is
+  saved in $STATE\mode and re-applied by later runs and -Upgrade until you
+  pass the other flag. Switching modes backs up the old global config to
+  $STATE\backups\<UTC timestamp>\ before removing anything no longer wanted
+  (including legacy ~\AGENTS.md and copilot-instructions.md).
 .PARAMETER Full
-  Install every skill plus agents/workflows (the default).
+  Install every skill plus agents/workflows.
 .PARAMETER WithExternal
   Also fetch every source pinned in external/skills.lock.json (requires a
   bash on PATH -- Git Bash/WSL; the sync script itself is POSIX sh).
@@ -79,6 +83,7 @@ $ModeFile = Join-Path $StateDir "mode"
 $AttestedFile = Join-Path $StateDir "attested.sha256"
 $RepoSlug = "jthiruveedula/agentkit"
 $KitMode = "full"
+$ModeDefaulted = $false
 $ManifestSha = ""
 $T0Names = @()
 $Planning = $false
@@ -150,6 +155,63 @@ function Test-Under([string]$Path, [string]$Base) {
 function Get-CopilotBase { if ($env:COPILOT_HOME) { return $env:COPILOT_HOME }; return Join-Path $env:USERPROFILE ".copilot" }
 function Get-CursorBase { if ($env:CURSOR_HOME) { return $env:CURSOR_HOME }; return Join-Path $env:USERPROFILE ".cursor" }
 function Get-AntigravityBase { if ($env:ANTIGRAVITY_HOME) { return $env:ANTIGRAVITY_HOME }; return Join-Path $env:USERPROFILE ".gemini" }
+
+# Get-PythonCommand -- the first of python, python3 that actually runs. The
+# Windows Store alias (WindowsApps\python.exe) is found by Get-Command but
+# exits 9009, so a found command is not enough.
+function Get-PythonCommand {
+    foreach ($n in "python", "python3") {
+        $c = Get-Command $n -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        if (-not $c) { continue }
+        try { & $c.Source -I -c "import sys" 2>$null | Out-Null } catch { continue }
+        if ($LASTEXITCODE -eq 0) { return $c }
+    }
+    return $null
+}
+
+# Get-GatewayDest -- where the always-on gateway rule for $GatewayHost lives.
+function Get-GatewayDest([string]$GatewayHost) {
+    switch ($GatewayHost) {
+        "copilot"     { return Join-Path (Get-CopilotBase) "instructions\agentkit-gateway.instructions.md" }
+        "cursor"      { return Join-Path (Get-CursorBase) "rules\agentkit-gateway.mdc" }
+        "antigravity" { return Join-Path (Get-AntigravityBase) "config\rules\agentkit-gateway.md" }
+    }
+    return $null
+}
+
+# Get-GatewayHostOf -- the host whose gateway rule $Path is, else $null.
+function Get-GatewayHostOf([string]$Path) {
+    foreach ($h in "copilot", "cursor", "antigravity") { if ($Path -eq (Get-GatewayDest $h)) { return $h } }
+    return $null
+}
+
+# Write-GatewayRule -- python renders the rule straight to $OutPath (UTF-8, LF;
+# PS 5.1 '>' would write UTF-16). False when python or the router is missing
+# or the render fails.
+function Write-GatewayRule([string]$GatewayHost, [string]$OutPath) {
+    $router = Join-Path $AgentkitHome "scripts\lib\router.py"
+    $py = Get-PythonCommand
+    if (-not $py -or -not (Test-Path -LiteralPath $router)) { return $false }
+    $pyName = [System.IO.Path]::GetFileNameWithoutExtension($py.Source)
+    try { & $py.Source -I $router gateway --host $GatewayHost --python $pyName --out $OutPath | Out-Null } catch { return $false }
+    return ($LASTEXITCODE -eq 0)
+}
+
+# Install-GatewayRule -- on-demand only: render the host's gateway rule and copy
+# it into place (a copy, so it never points into a moved clone).
+function Install-GatewayRule([string]$GatewayHost) {
+    if ($script:KitMode -ne "ondemand") { return }
+    $dest = Get-GatewayDest $GatewayHost
+    if ($script:Planning -or $DryRun) { Install-One (Join-Path $AgentkitHome "scripts\lib\router.py") $dest -ForceCopy; return }
+    $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("agentkit-gateway-" + [guid]::NewGuid().ToString("N"))
+    if (-not (Write-GatewayRule $GatewayHost $tmp)) {
+        Remove-Item -Force -LiteralPath $tmp -ErrorAction SilentlyContinue
+        Write-Err "could not render the $GatewayHost gateway rule"
+        exit 1
+    }
+    Install-One $tmp $dest -ForceCopy
+    Remove-Item -Force -LiteralPath $tmp -ErrorAction SilentlyContinue
+}
 # The VS Code user dir older installers wrote copilot files into.
 function Get-LegacyCopilotBase {
     $a = $env:APPDATA
@@ -283,8 +345,7 @@ function Invoke-ClaudeHooks([string]$Action) {
         if (-not $raw -or -not [regex]::IsMatch($raw, 'scripts[/\\]+lib[/\\]+router\.py')) { return }
     }
     if ($DryRun) { Write-Log "  would $Action agentkit hooks: $settings"; return }
-    $py = Get-Command python -ErrorAction SilentlyContinue | Select-Object -First 1
-    if (-not $py) { $py = Get-Command python3 -ErrorAction SilentlyContinue | Select-Object -First 1 }
+    $py = Get-PythonCommand
     if (-not $py -or -not (Test-Path -LiteralPath $router)) {
         if ($Action -eq "add") {
             Write-Err "-OnDemand needs python and $router to register its hooks"
@@ -324,6 +385,7 @@ function Install-Copilot {
         $tier2 = Join-Path $srcDir ("_" + $n)
         if (Test-Path -LiteralPath $tier2 -PathType Container) { Install-One $tier2 (Join-Path $base ("_" + $n)) }
     }
+    Install-GatewayRule "copilot"
 }
 
 function Install-Cursor {
@@ -333,6 +395,7 @@ function Install-Cursor {
         if (-not (Test-WantSkill $_.BaseName)) { return }
         Install-One $_.FullName (Join-Path $base "rules\$($_.Name)")
     }
+    Install-GatewayRule "cursor"
 }
 
 function Install-Antigravity {
@@ -342,6 +405,7 @@ function Install-Antigravity {
         if (-not (Test-WantSkill $_.BaseName)) { return }
         Install-One $_.FullName (Join-Path $base "config\rules\$($_.Name)")
     }
+    Install-GatewayRule "antigravity"
     if ($script:KitMode -eq "full") {
         Get-ChildItem -File (Join-Path $Dist "antigravity\workflows") -Filter *.md -ErrorAction SilentlyContinue | ForEach-Object {
             Install-One $_.FullName (Join-Path $base "antigravity\global_workflows\$($_.Name)")
@@ -440,6 +504,7 @@ function Get-DistSourceForCopy([string]$DestPath) {
     if ($parent -eq (Join-Path $claudeBase "skills")) { return Join-Path $Dist "claude\skills\$leaf" }
     if ($parent -eq (Join-Path $claudeBase "agents")) { return Join-Path $Dist "claude\agents\$leaf" }
     if ($DestPath -eq (Join-Path $claudeBase "CLAUDE.md")) { return Join-Path $AgentkitHome "AGENTS.md" }
+    if (Get-GatewayHostOf $DestPath) { return Join-Path $AgentkitHome "scripts\lib\router.py" }
     if ($parent -eq (Join-Path $copilotBase "instructions")) { return Join-Path $Dist "copilot\instructions\$leaf" }
     if ($parent -eq (Join-Path $cursorBase "rules")) { return Join-Path $Dist "cursor\rules\$leaf" }
     if ($parent -eq (Join-Path $agBase "config\rules")) { return Join-Path $Dist "antigravity\rules\$leaf" }
@@ -490,6 +555,14 @@ function Test-Ours([string]$Path) {
     if ($Path -eq (Join-Path $StateDir "home")) {
         $c = Get-Content -LiteralPath $Path -Raw -ErrorAction SilentlyContinue
         return ($c -and $c.Trim() -eq $AgentkitHome)
+    }
+    $gw = Get-GatewayHostOf $Path
+    if ($gw) {
+        if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $false }
+        $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("agentkit-gateway-" + [guid]::NewGuid().ToString("N"))
+        $ok = (Write-GatewayRule $gw $tmp) -and ((Get-FileSha256 $tmp) -eq (Get-FileSha256 $Path))
+        Remove-Item -Force -LiteralPath $tmp -ErrorAction SilentlyContinue
+        return $ok
     }
     $src = Get-DistSourceForCopy $Path
     if (-not $src -or -not (Test-Path -LiteralPath $src)) { return $false }
@@ -792,8 +865,7 @@ function Test-OnDemandGate {
         Write-Err "-OnDemand needs skills\manifest.json, which the npm and PyPI packages do not ship; use a git clone: https://github.com/jthiruveedula/agentkit"
         exit 1
     }
-    $py = Get-Command python -ErrorAction SilentlyContinue | Select-Object -First 1
-    if (-not $py) { $py = Get-Command python3 -ErrorAction SilentlyContinue | Select-Object -First 1 }
+    $py = Get-PythonCommand
     if (-not $py) {
         Write-Err "-OnDemand needs python to verify skills\manifest.json; install python or use -Full"
         exit 1
@@ -840,8 +912,8 @@ for e in entries:
             $att = $att.Trim()
         }
         if (-not $att -or $att -ne $script:ManifestSha) {
-            Write-Err "manifest is not from a local checkout and has no verified attestation; run .\install.ps1 attest (needs network and gh) or clone the repo"
-            exit 1
+            Invoke-GateRefuse "skills\manifest.json is not from a local checkout and has no verified attestation; run .\install.ps1 attest (needs network and gh) or clone the repo"
+            return
         }
     }
     # Claude Code routes through hooks in settings.json: refuse before linking
@@ -851,13 +923,57 @@ for e in entries:
         $settings = Join-Path (Get-ClaudeBase) "settings.json"
         & $py.Source (Join-Path $AgentkitHome "scripts\lib\router.py") hooks check $settings | Out-Null
         if ($LASTEXITCODE -ne 0) {
-            Write-Err "-OnDemand registers its hooks in $settings, which cannot be parsed; fix it and re-run. Nothing was installed"
-            exit 1
+            Invoke-GateRefuse "on-demand registers its hooks in $settings, which cannot be parsed"
+            return
+        }
+    }
+    # Copilot, Cursor and Antigravity get a rendered rule: render one now so a
+    # path the rule cannot quote stops the run before anything is installed.
+    if (@($selected | Where-Object { $_ -in "copilot", "cursor", "antigravity" }).Count -gt 0) {
+        $probe = Join-Path ([System.IO.Path]::GetTempPath()) ("agentkit-gateway-" + [guid]::NewGuid().ToString("N"))
+        $ok = Write-GatewayRule "cursor" $probe
+        Remove-Item -Force -LiteralPath $probe -ErrorAction SilentlyContinue
+        if (-not $ok) {
+            Invoke-GateRefuse "on-demand cannot render the Copilot, Cursor and Antigravity gateway rule"
+            return
         }
     }
 }
 
-# Resolve-Mode -- flag, else the saved $STATE\mode, else full.
+# Invoke-GateRefuse -- an on-demand precondition failed. A defaulted mode (no
+# flag, no saved mode) falls back to -Full and says why; -OnDemand or a saved
+# ondemand mode stops before anything is changed.
+function Invoke-GateRefuse([string]$Why) {
+    if ($script:ModeDefaulted) {
+        Write-Warn "installing every skill (-Full): on-demand loading is the default, but $Why. Fix it and re-run with -OnDemand"
+        $script:KitMode = "full"
+        return
+    }
+    Write-Err "$Why. Nothing was installed"
+    exit 1
+}
+
+# Set-DefaultMode -- no flag and no saved mode: ondemand, unless something it
+# needs is missing; then -Full, saying why. Test-OnDemandGate has the last word.
+function Set-DefaultMode {
+    $script:ModeDefaulted = $true
+    $script:KitMode = "ondemand"
+    $why = ""
+    if ($WithExternal -or $WithBoost) {
+        $why = "-WithExternal and -WithBoost need network access"
+    } elseif (-not (Test-Path -LiteralPath (Join-Path $AgentkitHome "skills\manifest.json"))) {
+        $why = "skills\manifest.json is not in this copy (the npm and PyPI packages do not ship it)"
+    } elseif (-not (Get-PythonCommand)) {
+        $why = "python is not installed"
+    } elseif (-not (Test-Path -LiteralPath (Join-Path $AgentkitHome ".git"))) {
+        $att = ""
+        if (Test-Path -LiteralPath $AttestedFile) { $att = [string](Get-Content -LiteralPath $AttestedFile -Raw -ErrorAction SilentlyContinue) }
+        if (-not $att.Trim()) { $why = "this copy is not a git clone and has no attestation (.\install.ps1 attest)" }
+    }
+    if ($why) { Invoke-GateRefuse $why }
+}
+
+# Resolve-Mode -- flag, else the saved $STATE\mode, else on-demand (Set-DefaultMode).
 function Resolve-Mode {
     if ($OnDemand) {
         $script:KitMode = "ondemand"
@@ -870,7 +986,7 @@ function Resolve-Mode {
             if ($null -eq $m) { $m = "" }
             $m = $m.Trim()
         }
-        if ($m -eq "full" -or $m -eq "ondemand") { $script:KitMode = $m } else { $script:KitMode = "full" }
+        if ($m -eq "full" -or $m -eq "ondemand") { $script:KitMode = $m } else { Set-DefaultMode }
     }
     if ($script:KitMode -eq "ondemand" -and ($WithExternal -or $WithBoost)) {
         Write-Err "-WithExternal and -WithBoost need network access and cannot be used in ondemand mode (use -Full)"

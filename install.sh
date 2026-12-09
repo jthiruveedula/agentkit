@@ -14,19 +14,23 @@
 #   ./install.sh attest     # verify skills/manifest.json's signed attestation
 #                            # (needs network and gh); records it for --ondemand
 #
-# --full (default) installs every skill (plus agents/workflows). --ondemand
-# installs only the Tier 0 skills (skills/manifest.json entries with
-# "on_demand": false), no agents/workflows, and records the skill index and
-# this clone's path under the state dir so the gateway can find the rest. The
-# chosen mode is saved in the state dir and re-applied by later runs and by
-# `upgrade` until you pass the other flag. --ondemand needs a git clone, makes
-# no network calls, and refuses to install unless skills/manifest.json passes
+# --ondemand (the default) installs only the Tier 0 skills (skills/manifest.json
+# entries with "on_demand": false), no agents/workflows, and records the skill
+# index and this clone's path under the state dir so the gateway can find the
+# rest. Claude Code gets two hooks; Copilot, Cursor and Antigravity get one
+# always-on gateway rule (agentkit-gateway.*) that runs scripts/lib/router.py
+# to pick the skills a task needs. It needs a git clone and python3, makes no
+# network calls, and refuses to install unless skills/manifest.json passes
 # `python3 scripts/build.py --verify-manifest`; outside a git checkout it also
 # needs a prior `./install.sh attest`. It cannot be combined with
-# --with-external or --with-boost. Switching modes backs up the old global
-# config under the state dir (backups/<UTC timestamp>/) before removing
-# anything that is no longer wanted, including legacy paths such as
-# ~/AGENTS.md and copilot-instructions.md.
+# --with-external or --with-boost. With no flag and no saved mode it is used
+# when this copy can run it; otherwise the install falls back to --full and
+# says why. --full installs every skill (plus agents/workflows). The chosen
+# mode is saved in the state dir and re-applied by later runs and by `upgrade`
+# until you pass the other flag. Switching modes backs up the old global config
+# under the state dir (backups/<UTC timestamp>/) before removing anything that
+# is no longer wanted, including legacy paths such as ~/AGENTS.md and
+# copilot-instructions.md.
 #
 # Layout: claude ~/.claude/{skills,agents} (skipped when the agentkit Claude
 # Code plugin is enabled); copilot ~/.copilot/instructions; cursor
@@ -78,6 +82,7 @@ PLAN_FILE=""
 STALE_FILE=""
 T0_NAMES=""          # Tier 0 skill names (ondemand), one per line
 MANIFEST_SHA=""
+MODE_DEFAULTED=0     # 1 when neither a flag nor a recorded mode chose KIT_MODE
 
 for arg in "$@"; do
   case "$arg" in
@@ -334,6 +339,26 @@ claude_hooks() {
   warn "$_out"
 }
 
+# install_gateway_rule HOST DEST -- ondemand only. Copilot, Cursor and
+# Antigravity have no prompt hook, so an always-on rule (router.py gateway
+# --host HOST) tells the model to run `need` before a task and read only the
+# skills it names (BUILD-CHECKLIST decision 44).
+install_gateway_rule() {
+  [ "$KIT_MODE" = ondemand ] || return 0
+  if [ "$PLANNING" = 1 ]; then
+    link_one "$AGENTKIT_HOME/scripts/lib/router.py" "$2" 1  # records DEST only
+    return 0
+  fi
+  _gw=$(mktemp "${TMPDIR:-/tmp}/agentkit-gateway.XXXXXX") || { err "could not create temp file"; exit 1; }
+  if ! python3 -I "$AGENTKIT_HOME/scripts/lib/router.py" gateway --host "$1" > "$_gw"; then
+    rm -f "$_gw"
+    err "could not render the $1 gateway rule"
+    exit 1
+  fi
+  link_one "$_gw" "$2" 1
+  rm -f "$_gw"
+}
+
 # Copilot: VS Code reads ~/.copilot/instructions/**/*.instructions.md. The
 # _<name>/ Tier 2 dirs hold only reference files (none *.instructions.md), so
 # they are reachable but never auto-loaded. No copilot-instructions.md link.
@@ -348,6 +373,7 @@ install_copilot() {
     link_one "$f" "$base/$(basename "$f")"
     [ -d "$DIST/copilot/instructions/_$n" ] && link_one "$DIST/copilot/instructions/_$n" "$base/_$n"
   done
+  install_gateway_rule copilot "$base/agentkit-gateway.instructions.md"
   return 0
 }
 
@@ -360,6 +386,7 @@ install_cursor() {
     want_skill "$(basename "$f" .mdc)" || continue
     link_one "$f" "$base/rules/$(basename "$f")"
   done
+  install_gateway_rule cursor "$base/rules/agentkit-gateway.mdc"
 }
 
 install_antigravity() {
@@ -371,6 +398,7 @@ install_antigravity() {
     want_skill "$(basename "$f" .md)" || continue
     link_one "$f" "$base/config/rules/$(basename "$f")"
   done
+  install_gateway_rule antigravity "$base/config/rules/agentkit-gateway.md"
   if [ "$KIT_MODE" = full ]; then
     for f in "$DIST"/antigravity/workflows/*.md; do
       [ -f "$f" ] || continue
@@ -416,6 +444,8 @@ dist_source_for_copy() {
     "$claude_base"/skills/*)                 src="$DIST/claude/skills/$(basename "$p")" ;;
     "$claude_base"/agents/*)                 src="$DIST/claude/agents/$(basename "$p")" ;;
     "$claude_base"/CLAUDE.md)                src="$AGENTKIT_HOME/AGENTS.md" ;;
+    "$copilot_base"/instructions/agentkit-gateway.instructions.md|"$cursor_base"/rules/agentkit-gateway.mdc|"$ag_root"/config/rules/agentkit-gateway.md)
+                                             src="$AGENTKIT_HOME/scripts/lib/router.py" ;;
     "$copilot_base"/instructions/*)          src="$DIST/copilot/instructions/$(basename "$p")" ;;
     "$cursor_base"/rules/*)                  src="$DIST/cursor/rules/$(basename "$p")" ;;
     "$ag_root"/config/rules/*)               src="$DIST/antigravity/rules/$(basename "$p")" ;;
@@ -513,6 +543,18 @@ prune_stale() {
 # ondemand_gate -- refuse --ondemand unless skills/manifest.json verifies
 # (BUILD-CHECKLIST decisions 16-18). Runs before ANY filesystem change; a
 # refused manifest loads zero skills. Sets MANIFEST_SHA and T0_NAMES.
+# gate_refuse MSG -- an explicit --ondemand stops (exit 1); a defaulted one
+# falls back to --full, says why, and returns 1 so the gate can stop there.
+gate_refuse() {
+  if [ "$MODE_DEFAULTED" = 1 ]; then
+    warn "installing every skill (--full): on-demand loading is the default, but $1. Fix it and re-run with --ondemand"
+    KIT_MODE=full
+    return 1
+  fi
+  err "$1. Nothing was installed"
+  exit 1
+}
+
 ondemand_gate() {
   _m="$AGENTKIT_HOME/skills/manifest.json"
   _repair="python3 scripts/build.py --verify-manifest   (then rebuild with: python3 scripts/build.py)"
@@ -556,8 +598,7 @@ PY
     _att=""
     [ -f "$ATTESTED_FILE" ] && _att=$(cat "$ATTESTED_FILE")
     if [ -z "$_att" ] || [ "$_att" != "$MANIFEST_SHA" ]; then
-      err "manifest is not from a local checkout and has no verified attestation; run ./install.sh attest (needs network and gh) or clone the repo"
-      exit 1
+      gate_refuse "skills/manifest.json is not from a local checkout and has no verified attestation; run ./install.sh attest (needs network and gh) or clone the repo" || return 0
     fi
   fi
   # Claude Code routes through hooks in settings.json: refuse before linking
@@ -565,9 +606,16 @@ PY
   if tool_selected claude && ! claude_plugin_enabled; then
     _settings="${CLAUDE_HOME:-$HOME/.claude}/settings.json"
     if ! _out=$(python3 "$AGENTKIT_HOME/scripts/lib/router.py" hooks check "$_settings" 2>&1); then
-      err "$_out"
-      err "--ondemand registers its hooks in $_settings, which cannot be parsed; fix it and re-run. Nothing was installed"
-      exit 1
+      warn "$_out"
+      gate_refuse "on-demand registers its hooks in $_settings, which cannot be parsed" || return 0
+    fi
+  fi
+  # Copilot, Cursor and Antigravity get a rendered rule: render one now so a
+  # path the rule cannot quote stops the run before anything is linked.
+  if tool_selected copilot || tool_selected cursor || tool_selected antigravity; then
+    if ! _out=$(python3 -I "$AGENTKIT_HOME/scripts/lib/router.py" gateway --host cursor 2>&1 >/dev/null); then
+      warn "$_out"
+      gate_refuse "on-demand cannot render the Copilot, Cursor and Antigravity gateway rule" || return 0
     fi
   fi
 }
@@ -607,7 +655,28 @@ do_attest() {
   fi
 }
 
-# resolve_mode -- flag, else the saved STATE/mode, else full.
+# default_mode -- no flag and no recorded mode: ondemand, unless something it
+# needs is missing; then full, saying why. ondemand_gate still has the last word.
+default_mode() {
+  MODE_DEFAULTED=1
+  KIT_MODE=ondemand
+  _why=""
+  if [ "$WITH_EXTERNAL" = 1 ] || [ "$WITH_BOOST" = 1 ]; then
+    _why="--with-external and --with-boost need network access"
+  elif [ ! -f "$AGENTKIT_HOME/skills/manifest.json" ]; then
+    _why="skills/manifest.json is not in this copy (the npm and PyPI packages do not ship it)"
+  elif ! command -v python3 >/dev/null 2>&1; then
+    _why="python3 is not installed"
+  elif [ ! -e "$AGENTKIT_HOME/.git" ] && [ ! -s "$ATTESTED_FILE" ]; then
+    _why="this copy is not a git clone and has no attestation (./install.sh attest)"
+  fi
+  if [ -n "$_why" ]; then
+    KIT_MODE=full
+    warn "installing every skill (--full): on-demand loading is the default, but $_why. Fix it and re-run with --ondemand"
+  fi
+}
+
+# resolve_mode -- flag, else the saved STATE/mode, else on-demand (default_mode).
 resolve_mode() {
   if [ "$FLAG_ONDEMAND" = 1 ]; then
     KIT_MODE=ondemand
@@ -618,7 +687,7 @@ resolve_mode() {
     [ -f "$KIT_MODE_FILE" ] && KIT_MODE=$(tr -d '[:space:]' < "$KIT_MODE_FILE")
     case "$KIT_MODE" in
       full|ondemand) ;;
-      *) KIT_MODE=full ;;
+      *) default_mode ;;
     esac
   fi
   if [ "$KIT_MODE" = ondemand ] && { [ "$WITH_EXTERNAL" = 1 ] || [ "$WITH_BOOST" = 1 ]; }; then
