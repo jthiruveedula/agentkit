@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.32.0](https://github.com/jthiruveedula/agentkit/compare/v0.31.0...v0.32.0) (2026-12-09)
+
+
+### Features
+
+* load skills on demand with a tiny startup index ([#164](https://github.com/jthiruveedula/agentkit/issues/164)) ([b97004e](https://github.com/jthiruveedula/agentkit/commit/b97004e85bfe12a5d132c5ede5da9756c4eb950f))
+
 ## [0.31.0](https://github.com/jthiruveedula/agentkit/compare/v0.30.0...v0.31.0) (2026-11-23)
 
 
