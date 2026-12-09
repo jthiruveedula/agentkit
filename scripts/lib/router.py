@@ -286,13 +286,20 @@ def decide(message, root=REPO_ROOT, loader=None, need=False):
         text = text[:CLIP] + "\n" + text[-CLIP:]
     lower, words = text.lower(), _words(text)
     lane = "G2" if need else _lane(words, lower)
-    if lane in ("G0", "G1"):
-        return _decision(root, lane, "greeting" if lane == "G0" else "short question")
+    if lane == "G0":
+        return _decision(root, lane, "greeting")
     try:
         entries = (loader or _load)(root)
     except Exception as exc:  # fail closed: any refusal loads zero skills
+        if lane == "G1":  # a short question loads nothing either way
+            return _decision(root, lane, "short question")
         refused = str(exc) or type(exc).__name__
         return _decision(root, lane, "manifest refused", refused=refused)
+    scores = _rank(entries, words)
+    if lane == "G1":  # a short question loads a skill only on trigger strength
+        if not scores or scores[0][0] < TRIGGER:
+            return _decision(root, lane, "short question")
+        lane = "G2"
     by_name = {e["name"]: e for e in entries}
     slash = None if need else LEAD_RE.match(lower)
     if slash:  # the host runs a leading /command itself
@@ -308,7 +315,7 @@ def decide(message, root=REPO_ROOT, loader=None, need=False):
             note = ALSO_NAMED % (", ".join(named[limit:]), _command())
         picked = [by_name[n] for n in named[:limit]]
         return _decision(root, lane, "explicit name", picked, note)
-    ranked = [r for r in _rank(entries, words) if r[0] >= T_LOAD]
+    ranked = [r for r in scores if r[0] >= T_LOAD]
     if not ranked:
         return _decision(root, lane, "no match")
     top = ranked[0][0]
@@ -645,7 +652,7 @@ def selftest():
     for msg in ("what is RAG?", "how does the router work", "is CI green yet"):
         d = decide(msg, loader=no_read)
         check("G1 %r" % msg, (d["lane"], d["skills"], d["refused"]) == ("G1", [], ""))
-    check("G0/G1 read no manifest", not reads)
+    check("G0 reads no manifest", len(reads) == 3)
 
     ties = [
         {"name": "b-x", "description": "zeta words", "triggers": []},
@@ -708,6 +715,8 @@ def selftest():
             ["alpha-review", "beta-chart"],
             "two strong matches",
         ),
+        ("where is the readme now", 0, "G2", ["delta-docs"], "match"),
+        ("what is a gamma ray", 0, "G1", [], "short question"),
     )
     g0 = g2 = -1.0
     tmp = Path(tempfile.mkdtemp(prefix="agentkit-router-"))
