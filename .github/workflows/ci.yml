@@ -62,6 +62,17 @@ jobs:
       - name: Router selftest (lanes, fail-closed manifest, p95)
         run: python scripts/lib/router.py --selftest
 
+      # Release-blocking: greetings load zero skills, accuracy >= 95%,
+      # no full-set loads (thresholds in docs/on-demand/gates.yaml).
+      - name: Golden routing benchmark
+        run: python scripts/benchmark_routing.py --set golden
+
+      # Installs --ondemand into a throwaway HOME (bash) and fails above
+      # the 90% G0 floor or if any greeting loads a skill.
+      - name: On-demand startup token budget (G0)
+        if: runner.os != 'Windows'
+        run: python scripts/measure_startup_tokens.py --ondemand
+
       # Coverage is measured once (Ubuntu / Python 3.13) so the matrix does not
       # produce a dozen duplicate artifacts; every other cell runs the suite.
       - name: Unit tests
