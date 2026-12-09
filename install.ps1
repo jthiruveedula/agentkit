@@ -677,6 +677,7 @@ function Backup-Previous($Stale) {
         (Join-Path (Get-AntigravityBase) "AGENTS.md"))
     foreach ($p in $paths) { Backup-One $p $bdir }
     foreach ($p in @($Stale)) { Backup-One $p $bdir }
+    $script:MigrationBackupDir = $bdir
     Write-Log "migration: backed up the previous global config to $bdir"
 }
 
@@ -686,8 +687,46 @@ function Remove-Record([string]$Path) {
     Set-Content -Path $Manifest -Value $kept
 }
 
+# Update-HookPaths -- mirrors repoint_hooks in install.sh. A Claude Code hook can
+# run a file inside a dest this migration removes (README once had the
+# context-budget hooks installed from ~/.claude/skills). A hook whose file is
+# gone exits 2, and on UserPromptSubmit that blocks every prompt, so point those
+# commands at the clone's copy first. $false when they could not be repointed:
+# the caller keeps $Path.
+function Update-HookPaths([string]$Path) {
+    $settings = Join-Path (Get-ClaudeBase) "settings.json"
+    $raw = $null
+    if (Test-Path -LiteralPath $settings) { $raw = Get-Content -LiteralPath $settings -Raw -ErrorAction SilentlyContinue }
+    # Cheap filter: names are plain ASCII, so JSON escaping cannot hide them.
+    if (-not $raw -or -not $raw.Contains((Split-Path $Path -Leaf))) { return $true }
+    $src = Get-DistSourceForCopy $Path
+    $py = Get-PythonCommand
+    $router = Join-Path $AgentkitHome "scripts\lib\router.py"
+    if ($src -and (Test-Path -LiteralPath $src) -and $py -and (Test-Path -LiteralPath $router)) {
+        $bdir = $script:MigrationBackupDir
+        if (-not $bdir) {
+            $bdir = Join-Path (Join-Path $StateDir "backups") ((Get-Date).ToUniversalTime().ToString("yyyyMMddTHHmmssZ"))
+        }
+        $code = 1
+        $out = $null
+        # stderr is not redirected (see Invoke-ClaudeHooks).
+        try {
+            $out = & $py.Source -I $router hooks repoint $settings $Path $src --backup-dir $bdir
+            $code = $LASTEXITCODE
+        } catch { $code = 1 }
+        if ($code -eq 0) {
+            foreach ($line in @($out)) { if ("$line" -like "*repointed*") { Write-Log "  $line" } }
+            return $true
+        }
+    }
+    $to = if ($src) { $src } else { "the copy in the clone" }
+    Write-Warn "kept ${Path}: $settings has hooks that may run files inside it; point them at $to, then re-run .\install.ps1"
+    return $false
+}
+
 # Remove-MigratedStale -- after the new layout is in place, remove stale dests
-# that are ours (restoring the newest .bak.* like uninstall); keep edited ones.
+# that are ours (restoring the newest .bak.* like uninstall); keep edited ones,
+# and keep any that hooks still run files from and could not be repointed.
 function Remove-MigratedStale($Stale) {
     foreach ($p in @($Stale)) {
         $item = Get-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue
@@ -696,6 +735,7 @@ function Remove-MigratedStale($Stale) {
                 if ($DryRun) {
                     Write-Log "  would remove stale: $p"
                 } else {
+                    if (-not (Update-HookPaths $p)) { continue }
                     Remove-Managed $p
                     $bak = Get-ChildItem -Path (Split-Path $p -Parent) -Filter "$(Split-Path $p -Leaf).bak.*" -ErrorAction SilentlyContinue |
                         Sort-Object Name -Descending | Select-Object -First 1

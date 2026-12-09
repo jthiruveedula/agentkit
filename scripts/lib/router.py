@@ -38,6 +38,10 @@ $AGENTKIT_USAGE_LOG, else $AGENTKIT_DATA_DIR/usage.jsonl, else
                                 UserPromptSubmit hook in a Claude Code
                                 settings.json; idempotent, backs up first,
                                 refuses a file it cannot parse
+  router.py hooks repoint SETTINGS OLD NEW [--backup-dir DIR]
+                                point every hook (and statusLine) command
+                                that runs a file under OLD at NEW instead;
+                                installers call it before removing a link
   router.py --selftest
 
 Stdlib only, Python 3.8+.
@@ -48,6 +52,7 @@ import json
 import math
 import os
 import re
+import shlex
 import sys
 import time
 
@@ -147,6 +152,7 @@ USAGE = (
     'usage: router.py route "<message>" | need "<need>" | hook'
     " | gateway [--host copilot|cursor|antigravity [--python CMD] [--out FILE]]"
     " | hooks add|remove|check SETTINGS [--python CMD] [--backup-dir DIR]"
+    " | hooks repoint SETTINGS OLD NEW [--backup-dir DIR]"
     " | --selftest"
 )
 HOOK_EVENTS = (("SessionStart", "gateway"), ("UserPromptSubmit", "hook"))
@@ -636,6 +642,86 @@ def hooks_main(action, path, opts):
     return 0
 
 
+def _repointer(old, new):
+    """A function rewriting OLD (and its ~ and $HOME forms) to NEW in a command.
+
+    OLD counts only as a whole path prefix: at the start or after a space, a
+    quote, = or :, and before a separator, a space, a quote or the end; case
+    is ignored on Windows. NEW is written to fit the quoting it lands in;
+    ValueError when it cannot be.
+    """
+    new = new.replace("\\", "/")  # forward slashes survive every shell
+    olds = {old, old.replace("\\", "/")}
+    home = os.path.expanduser("~")
+    for o in list(olds):
+        for h in (home, home.replace("\\", "/")):
+            if (
+                len(o) > len(h)
+                and os.path.normcase(o[: len(h)]) == os.path.normcase(h)
+                and o[len(h)] in "/\\"
+            ):
+                rest = o[len(h) :]
+                olds.update(("~" + rest, "$HOME" + rest, "${HOME}" + rest))
+    alt = "|".join(re.escape(o) for o in sorted(olds, key=len, reverse=True))
+    pattern = re.compile(
+        r"""(?:^|(?<=[\s"'=:]))(?:%s)(?=[/\\\s"']|$)""" % alt,
+        re.IGNORECASE if os.name == "nt" else 0,
+    )
+
+    def fit(match):
+        before = match.string[match.start() - 1] if match.start() else ""
+        if before == "'":
+            if "'" in new:
+                raise ValueError("%s cannot go inside single quotes" % new)
+            return new
+        if before == '"':
+            if re.search(r'["$`]', new):
+                raise ValueError("%s cannot go inside double quotes" % new)
+            return new
+        quoted = shlex.quote(new)
+        if quoted != new and not re.search(r'["$`]', new):
+            quoted = '"%s"' % new  # as _handler quotes: Git Bash and cmd alike
+        return quoted
+
+    return lambda command: pattern.sub(fit, command)
+
+
+def repoint_main(path, old, new, opts):
+    """hooks repoint: 0 done or nothing runs a file under OLD, 2 refused."""
+    if (opts and opts[:1] != ["--backup-dir"]) or len(opts) not in (0, 2):
+        print(USAGE, file=sys.stderr)
+        return 2
+    backup_dir = opts[1] if opts else None
+    try:
+        if not (os.path.isabs(old) and os.path.isabs(new)):
+            raise ValueError("OLD and NEW must be absolute paths")
+        if re.search(r"[\x00-\x1f]", old + new):
+            raise ValueError("a path holds a control character")
+        fix = _repointer(old, new)
+        data = _load_settings(path)
+        new_data = json.loads(json.dumps(data))
+        handlers = [h for _, hs in _groups(new_data) for h in hs]
+        handlers.append(new_data.get("statusLine"))
+        count = 0
+        for handler in handlers:
+            command = handler.get("command") if isinstance(handler, dict) else None
+            if isinstance(command, str) and fix(command) != command:
+                handler["command"] = fix(command)
+                count += 1
+        if not count:
+            print("agentkit hooks: %s unchanged" % path)
+            return 0
+        _write_settings(path, new_data, backup_dir)
+    except (OSError, SettingsError, ValueError) as exc:
+        _warn("%s refused: %s; nothing written" % (path, exc))
+        return 2
+    print(
+        "agentkit hooks: repointed %d command(s) in %s from %s to %s"
+        % (count, path, old, new)
+    )
+    return 0
+
+
 def _p95(fn, runs=200):
     times = []
     for _ in range(runs):
@@ -1029,6 +1115,8 @@ def main(argv):
         return 0
     if len(argv) >= 3 and argv[0] == "hooks" and argv[1] in ("add", "remove", "check"):
         return hooks_main(argv[1], argv[2], argv[3:])
+    if len(argv) >= 5 and argv[:2] == ["hooks", "repoint"]:
+        return repoint_main(argv[2], argv[3], argv[4], argv[5:])
     if argv == ["hook"]:
         try:
             out = hook_output(sys.stdin.buffer.read().decode("utf-8", "replace"))

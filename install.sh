@@ -856,8 +856,29 @@ migrate_backup() {
   log "migration: backed up the previous global config to $_bdir"
 }
 
+# repoint_hooks DEST -- a Claude Code hook can run a file inside a dest this
+# migration removes (README once had the context-budget hooks installed from
+# ~/.claude/skills). A hook whose file is gone exits 2, and on UserPromptSubmit
+# that blocks every prompt, so point those commands at the clone's copy first.
+# Non-zero when they could not be repointed: the caller keeps DEST.
+repoint_hooks() {
+  _rs="${CLAUDE_HOME:-$HOME/.claude}/settings.json"
+  # Cheap filter: names are plain ASCII, so JSON escaping cannot hide them.
+  [ -f "$_rs" ] && grep -qF -e "$(basename "$1")" "$_rs" || return 0
+  _src=$(dist_source_for_copy "$1"); _out=""
+  if [ -n "$_src" ] && [ -e "$_src" ] && command -v python3 >/dev/null 2>&1 &&
+    _out=$(python3 -I "$AGENTKIT_HOME/scripts/lib/router.py" hooks repoint "$_rs" "$1" "$_src" \
+      --backup-dir "${_bdir:-$MANIFEST_DIR/backups/$(date -u +%Y%m%dT%H%M%SZ)}" </dev/null 2>&1); then
+    case $_out in *repointed*) log "  $_out" ;; esac
+    return 0
+  fi
+  warn "kept $1: $_rs has hooks that may run files inside it${_out:+ ($_out)}; point them at ${_src:-the copy in the clone}, then re-run ./install.sh"
+  return 1
+}
+
 # migrate_remove -- after the new layout is in place, remove stale dests that
-# are ours (restoring the newest $dest.bak.* like uninstall); keep edited ones.
+# are ours (restoring the newest $dest.bak.* like uninstall); keep edited ones,
+# and keep any that hooks still run files from and could not be repointed.
 migrate_remove() {
   while IFS= read -r _p; do
     if [ -e "$_p" ] || [ -L "$_p" ]; then
@@ -865,6 +886,7 @@ migrate_remove() {
         if [ "$DRY_RUN" = 1 ]; then
           log "  would remove stale: $_p"
         else
+          repoint_hooks "$_p" || continue
           rm -rf "$_p"
           _bak=""
           for _cand in "$_p".bak.*; do

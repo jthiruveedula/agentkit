@@ -1,5 +1,5 @@
 {
-  "digest": "715c22e495b99fe53f7c184722e4e47348d249f500e530710bfd0dba9482d1b7",
+  "digest": "7daeed0c93f220f1a56b89c9ed149b150bc7864a39faee3aa8c57cafd6208e8f",
   "entries": [
     {
       "description": "Score an agentkit repo's skill and agent prompts into audit.json and APS. Use when auditing prompts or refreshing the audit dashboard.",
@@ -882,8 +882,8 @@
       "name": "session-insights",
       "on_demand": true,
       "path": "skills/session-insights/SKILL.md",
-      "sha256": "323c2182e0d80186e23f8f3741e55286c5c1c570697256000318261e494f29a6",
-      "tokens_est": 1083,
+      "sha256": "08d1d766d194a8961cdd5b8f164d55cb442b6d88a39cf51445d2d540656188bc",
+      "tokens_est": 1100,
       "triggers": [
         "prompt analytics",
         "friction report",
