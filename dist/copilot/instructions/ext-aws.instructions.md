@@ -1,5 +1,5 @@
 ---
-description: Route AWS tasks to pinned aws-samples/sample-agent-skills and zxkane/aws-skills. Use when the user wants AWS-specific help (Lambda, S3, IAM, CDK) from vendor or community skills.
+description: Route AWS work (Lambda, S3, IAM, CDK, ECS) to pinned vendor and community skills. Use when the user wants AWS-specific help.
 ---
 
 # External: aws

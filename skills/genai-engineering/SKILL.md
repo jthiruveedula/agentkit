@@ -1,6 +1,8 @@
 ---
 name: genai-engineering
-description: Build and harden LLM apps: RAG, agents, evals, guardrails, cost/latency. Use when building or debugging a RAG system, LLM feature, agent or eval set, or when an LLM app is slow, costly or hallucinating.
+description: Build and harden LLM apps (RAG, agents, evals, guardrails, cost, latency). Use when an LLM feature, RAG or agent is slow, costly or hallucinating.
+triggers: [rag, llm, hallucinate, hallucination, guardrails, eval set, evals, eval, retrieval, embeddings, vector db, prompt caching, llm cost]
+on_demand: true
 version: 0.1.0
 allowed-tools: Read, Edit, Write, Grep
 ---

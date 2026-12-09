@@ -1,0 +1,20 @@
+# On-demand skill loading gates. Flat `key: value` lines only. Routing keys
+# are read by scripts/benchmark_routing.py; the startup keys record what
+# scripts/measure_startup_tokens.py --ondemand derives from baseline.json.
+# Thresholds were fixed before the sealed holdout was first scored.
+
+# Routing (benchmark_routing.py)
+golden_min_accuracy: 0.95
+holdout_min_accuracy: 0.90
+max_false_load_rate: 0.05
+max_full_set_loads: 0
+max_skills_per_task: 2
+greeting_g0_rate: 1.0
+
+# Startup context (5% target, 10% floor of baseline), chars/4 estimate
+baseline_tokens: 3338
+g0_target_tokens: 166
+g0_floor_tokens: 333
+
+# Sealed holdout: scored once, refused if its bytes change
+holdout_sha256: 7f7941ea69da2e62565b8d601e6cfe0e5d3e32f336f7b55e1698eb956d848565

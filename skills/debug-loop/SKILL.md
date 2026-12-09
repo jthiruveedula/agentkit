@@ -1,6 +1,8 @@
 ---
 name: debug-loop
-description: Run a capped hypothesize-test-narrow loop on a failing test or reproducible bug to find root cause, not patch it. Use when the user has a failing test, stack trace, or reproducible crash.
+description: Find the root cause of a failing test or reproducible bug with a capped hypothesize-test-narrow loop. Use when given a stack trace or crash.
+triggers: [root cause, stack trace, traceback, failing test, test failing, tests fail, flaky, flaky test, reproducible, repro, crash, crashes, segfault, test keep failing]
+on_demand: true
 version: 0.1.0
 allowed-tools: Bash(python3 skills/memory/scripts/memory.py search *), Bash(python3 ../memory/scripts/memory.py search *), Read, Grep, Edit
 ---

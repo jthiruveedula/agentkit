@@ -1,5 +1,5 @@
 ---
-description: Fix grammar and rewrite prose, docs or slide text so it stops reading like AI output, with a deterministic AI-tell detector. Use when asked to humanize, de-AI, proofread or tighten text, docs or a deck.
+description: Rewrite prose or docs so they stop reading like AI output. Use when asked to humanize, de-AI, proofread or tighten text.
 ---
 
 # Humanizer

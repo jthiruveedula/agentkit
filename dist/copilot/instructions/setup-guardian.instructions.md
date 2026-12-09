@@ -1,5 +1,5 @@
 ---
-description: 'Static health checks for this repo: dist/ freshness, install targets, skill counts, action SHA pins, CI gate, external lock, subprocess env=. Use when changing skills, install/build/workflows, or for a repo health check.'
+description: Static health checks for this repo (stale dist, install targets, skill counts, SHA pins, CI gate). Use when changing skills, install, build or workflows.
 ---
 
 # Setup Guardian
@@ -68,6 +68,9 @@ skills, `install.sh`, `scripts/`, or `.github/workflows/`.
 | `ci_aggregator` | CI success gate compares `v.get("result")`, not whole `needs` objects | no — hand-edit `ci.yml` |
 | `external_lock` | `external/skills.lock.json` schema and per-source fields; checkouts match locked SHAs | no — re-run `scripts/sync-external.sh` |
 | `subprocess_env` | no bare `env={...}` dicts that drop inherited environment (Windows `SystemRoot`) | no — build from `os.environ` |
+| `global_config` | global config files (CLAUDE.md, AGENTS.md, copilot-instructions.md, GEMINI.md) hold no catalog, skill bodies or repo symlinks | report only (warn) — remove pasted content; `./install.sh` migrates legacy links |
+| `startup_budget` | per-host always-on tokens of installed AgentKit entries stay within 667 | report only (warn) — `./install.sh --ondemand` |
+| `double_listing` | no AgentKit links in `CLAUDE_HOME` while the Claude Code plugin is enabled | report only (warn) — disable the plugin or re-run `./install.sh` |
 
 ## Rules
 

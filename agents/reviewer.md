@@ -3,7 +3,7 @@ name: reviewer
 description: Reviews a diff/PR for correctness bugs and scope creep; read-only, reports findings only. Use when a diff is ready for review, after implementation and before merge.
 tools: Read, Grep
 model: sonnet
-skills: [pr-review, ext-security-audit]
+skills: [pr-review]
 ---
 
 # Reviewer
@@ -15,7 +15,8 @@ first, then only the hunks' surrounding line ranges. The caller passes
 the diff in the prompt (this agent has no shell); if none is given, return
 `blocked: needs diff`. When a hunk touches a
 trust boundary (auth, input parsing, paths, shell, SQL, deserialization,
-secrets), also apply `ext-security-audit` in guidance mode.
+secrets), also load `ext-security-audit` on demand and apply it in
+guidance mode.
 
 **Handoff contract (from `implementer`):** expects the changed-files list and
 the acceptance criteria the implementer claims are met — reviews against

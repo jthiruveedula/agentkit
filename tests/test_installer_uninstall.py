@@ -19,7 +19,7 @@ def _env(home):
     env = os.environ.copy()
     env["HOME"] = str(home)
     env["XDG_STATE_HOME"] = str(home / ".local" / "state")
-    for k in ("CLAUDE_HOME", "CURSOR_HOME", "ANTIGRAVITY_HOME"):
+    for k in ("CLAUDE_HOME", "COPILOT_HOME", "CURSOR_HOME", "ANTIGRAVITY_HOME"):
         env.pop(k, None)
     return env
 
@@ -64,22 +64,36 @@ def _cursor_rules(home):
 @posix_only
 def test_reinstall_backs_up_user_file_that_replaced_link(tmp_path):
     home = tmp_path / "home"
-    _run(home, "--tools=cursor")
+    _run(home, "--full", "--tools=cursor")
     mine = _cursor_rules(home)[-1]
     assert mine.is_symlink()
     mine.unlink()
     mine.write_text("MINE")
-    r = _run(home, "--tools=cursor")
+    r = _run(home, "--full", "--tools=cursor")
     baks = list(mine.parent.glob(mine.name + ".bak.*"))
     assert [b.read_text() for b in baks] == ["MINE"]
     assert "backing up" in r.stderr
     assert mine.is_symlink()
 
+    # Legacy layout: an older installer linked ~/AGENTS.md (an always-loaded
+    # leak). The next run backs up the old config, then removes the link.
+    legacy = home / "AGENTS.md"
+    legacy.symlink_to(INSTALL.parent / "AGENTS.md")
+    state = home / ".local" / "state" / "agentkit"
+    with open(state / "manifest.tsv", "a") as f:
+        f.write("%s\n" % legacy)
+    r = _run(home, "--full", "--tools=cursor")
+    assert not legacy.is_symlink()
+    backups = list((state / "backups").glob("*/AGENTS.md"))
+    assert len(backups) == 1 and backups[0].is_symlink()
+    _run(home, "--full", "--tools=cursor")  # idempotent: no second backup
+    assert len(list((state / "backups").iterdir())) == 1
+
 
 @posix_only
 def test_user_symlink_is_kept_on_uninstall_and_backed_up_on_install(tmp_path):
     home = tmp_path / "home"
-    _run(home, "--tools=cursor")
+    _run(home, "--full", "--tools=cursor")
     link = _cursor_rules(home)[-1]
     theirs = tmp_path / "theirs.mdc"
     theirs.write_text("THEIRS")
@@ -88,7 +102,7 @@ def test_user_symlink_is_kept_on_uninstall_and_backed_up_on_install(tmp_path):
     r = _run(home, "uninstall")
     assert "modified since install" in r.stderr
     assert link.resolve() == theirs.resolve()
-    r = _run(home, "--tools=cursor")
+    r = _run(home, "--full", "--tools=cursor")
     baks = list(link.parent.glob(link.name + ".bak.*"))
     assert [b.read_text() for b in baks] == ["THEIRS"]
     assert "backing up" in r.stderr
@@ -149,7 +163,7 @@ def test_upgrade_prune_keeps_edited_copy_removed_upstream(tmp_path, monkeypatch)
 @posix_only
 def test_uninstall_keeps_edited_copy(tmp_path):
     home = tmp_path / "home"
-    _run(home, "--copy", "--tools=cursor")
+    _run(home, "--full", "--copy", "--tools=cursor")
     rules = _cursor_rules(home)
     edited, untouched = rules[-1], rules[-2]
     assert not edited.is_symlink()
@@ -164,7 +178,7 @@ def test_uninstall_keeps_edited_copy(tmp_path):
 def test_dry_run_creates_nothing(tmp_path):
     home = tmp_path / "home"
     home.mkdir()
-    _run(home, "--dry-run", "--tools=cursor")
+    _run(home, "--full", "--dry-run", "--tools=cursor")
     assert list(home.iterdir()) == []
 
 

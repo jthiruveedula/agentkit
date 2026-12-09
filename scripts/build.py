@@ -6,6 +6,10 @@ Deterministic: same inputs always produce byte-identical output, so
 
     python3 scripts/build.py            # write dist/
     python3 scripts/build.py --check    # fail (exit 1) if dist/ would change
+    python3 scripts/build.py --verify-manifest  # fail (exit 1) on a refused index
+
+The tree also holds skills/manifest.json, the on-demand index rendered from
+the skill frontmatter (scripts/lib/manifest.py), so --check catches a stale one.
 """
 
 import json
@@ -15,6 +19,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
 from frontmatter import load  # noqa: E402
+import manifest  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 MARKETPLACE = REPO_ROOT / ".claude-plugin" / "marketplace.json"
@@ -230,6 +235,9 @@ def build():
             tree["%s/%s" % (tool, rel)] = content
     tree["../AGENTS.md"] = render_agents_md(skills, agents)  # repo root, not dist/
     tree["../.claude-plugin/marketplace.json"] = render_marketplace(skills, agents)
+    index = manifest.render(REPO_ROOT, skills)
+    manifest.verify(index, REPO_ROOT)  # never write an index the loader would refuse
+    tree["../" + manifest.REL_PATH] = index  # skills/ root, never dist/
     return tree
 
 
@@ -267,8 +275,23 @@ def write_tree(tree, check=False):
     return []
 
 
+def verify_manifest():
+    """Fail closed on skills/manifest.json: a refused index loads zero skills."""
+    try:
+        entries = manifest.load(REPO_ROOT)
+    except manifest.ManifestError as exc:
+        print("%s refused: %s" % (manifest.REL_PATH, exc), file=sys.stderr)
+        print("run: " + manifest.REPAIR, file=sys.stderr)
+        return 1
+    print("%s verified (%d skills)" % (manifest.REL_PATH, len(entries)))
+    return 0
+
+
 def main(argv=None):
-    check = "--check" in (argv or sys.argv[1:])
+    args = argv or sys.argv[1:]
+    if "--verify-manifest" in args:
+        return verify_manifest()
+    check = "--check" in args
     tree = build()
     changed = write_tree(tree, check=check)
     if check:

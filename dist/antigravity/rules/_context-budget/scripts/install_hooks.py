@@ -20,7 +20,9 @@ import shutil
 import sys
 import tempfile
 
-HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "budget_hook.py")
+# realpath: the hook names the real file, not a skills link an on-demand
+# install removes.
+HOOK = os.path.join(os.path.dirname(os.path.realpath(__file__)), "budget_hook.py")
 MARK = "budget_hook.py"
 
 

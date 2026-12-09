@@ -1,5 +1,5 @@
 ---
-description: Write short summarization checkpoints (goal, decisions+reasons, state, open threads, memory keys) to survive context pressure. Use when a session is long, before compaction or risky multi-step runs, at task boundaries, or before handoff.
+description: Write a short checkpoint (goal, decisions, state, open threads) before compaction or handoff. Use when a session runs long or work changes hands.
 ---
 
 # Context Compressor

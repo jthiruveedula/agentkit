@@ -1,6 +1,8 @@
 ---
 name: ext-ui-ux
-description: Route UI/UX design requests to the pinned nextlevelbuilder/ui-ux-pro-max-skill. Use when the user names the ui-ux-pro-max toolkit explicitly; otherwise prefer ext-hallmark.
+description: Apply the pinned ui-ux-pro-max design toolkit. Use when the user names ui-ux-pro-max explicitly; otherwise prefer ext-hallmark for UI work.
+triggers: [ui-ux-pro-max, ui ux pro max, pro max, ux pro]
+on_demand: true
 version: 0.1.0
 allowed-tools: Bash(./scripts/sync-external.sh *), Read
 ---

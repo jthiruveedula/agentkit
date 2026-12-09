@@ -1,6 +1,8 @@
 ---
 name: ext-codegraph
-description: Bootstrap the pinned colbymchenry/codegraph CLI for symbol search, call paths and blast radius. Use when the user wants to understand or navigate a codebase and CodeGraph isn't installed.
+description: Install the pinned CodeGraph CLI for symbol search, call paths and blast radius. Use when the user wants code navigation and CodeGraph is missing.
+triggers: [codegraph, code graph, call paths, blast radius, symbol search, call graph]
+on_demand: true
 version: 0.1.0
 allowed-tools: Bash(./scripts/sync-external.sh *), Bash(codegraph explore *), Read
 ---

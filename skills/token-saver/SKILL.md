@@ -1,6 +1,8 @@
 ---
 name: token-saver
-description: Cuts input-token burn: search before read, line ranges, diff-first, batched calls, no re-reads, terse output. Use when a session burns context, reads feel wasteful, or a task spans many files/logs/shell output.
+description: Cut input-token burn with search-before-read, line ranges, diffs, batched calls and terse output. Use when a session burns context or reads feel wasteful.
+triggers: [token usage, burning tokens, burn tokens, token burn, save tokens, fewer tokens, read cheaper, context filling, context keeps filling, reading whole files, whole files, token-saver]
+on_demand: true
 version: 0.1.0
 allowed-tools: Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/estimate.py *), Bash(python3 scripts/estimate.py *), Bash(git diff *), Read
 ---

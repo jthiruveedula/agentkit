@@ -1,6 +1,8 @@
 ---
 name: pipeline-scaffold
-description: Scaffolds a dbt model, Airflow DAG, Dagster asset, or PySpark job with medallion naming and a test stub. Use when asked to create a new pipeline, model, DAG, asset, or Spark job boilerplate.
+description: Scaffold a dbt model, Airflow DAG, Dagster asset or PySpark job with medallion naming and a test stub. Use when asked for new pipeline boilerplate.
+triggers: [scaffold a dbt, new dbt model, create a dbt model, airflow dag, dagster asset, pyspark job, spark job, boilerplate, medallion, bronze silver gold, new pipeline, new dag, scaffold an airflow, scaffold a dag, scaffold a pipeline, scaffold a spark]
+on_demand: true
 version: 0.1.0
 allowed-tools: Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/scaffold_pipeline.py *), Bash(python3 scripts/scaffold_pipeline.py *), Read, Edit
 ---

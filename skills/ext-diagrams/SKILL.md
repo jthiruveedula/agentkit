@@ -1,6 +1,8 @@
 ---
 name: ext-diagrams
-description: Route diagram requests to the pinned cathrynlavery/diagram-design skill. Use when the user wants an architecture diagram, flowchart, sequence or system diagram from the external diagram-design recipes.
+description: Draw generic diagrams (flowchart, swimlane, state machine, timeline, org chart) via the pinned diagram-design skill. Use when asked for a process or concept diagram.
+triggers: [flowchart, swimlane, state machine, org chart, timeline diagram, process diagram, system diagram, concept diagram, workflow diagram, venn, gantt]
+on_demand: true
 version: 0.1.0
 allowed-tools: Bash(./scripts/sync-external.sh *), Read
 ---

@@ -1,5 +1,5 @@
 ---
-description: Apply schema, freshness, volume, idempotency and PII checks to a data pipeline before it ships. Use when writing tests for a dbt model/pipeline, reviewing a pipeline PR, or asked "what checks should this have".
+description: Add schema, freshness, volume, idempotency and PII checks to a data pipeline. Use when writing pipeline or dbt tests, or asked what checks it needs.
 ---
 
 # Data Quality Standards

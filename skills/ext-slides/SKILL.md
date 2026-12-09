@@ -1,6 +1,8 @@
 ---
 name: ext-slides
-description: Route HTML slide decks and presentations to the pinned zarazhangrui/frontend-slides. Use when asked to build a presentation, slide deck, or pitch or talk slides for the web/browser, or to convert PPT/PPTX to web slides; not for producing .pptx files.
+description: Build HTML slide decks and browser presentations, or convert PPTX to web slides. Use when asked for a deck or talk slides for the browser.
+triggers: [slide deck, slides, slide, pitch deck, web slides, html deck, browser deck, talk slides, html presentation, browser presentation, reveal js]
+on_demand: true
 version: 0.1.0
 allowed-tools: Bash(./scripts/sync-external.sh *), Bash(grep *), Read, Grep
 ---

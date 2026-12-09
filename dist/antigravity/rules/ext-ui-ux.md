@@ -1,5 +1,5 @@
 ---
-description: Route UI/UX design requests to the pinned nextlevelbuilder/ui-ux-pro-max-skill. Use when the user names the ui-ux-pro-max toolkit explicitly; otherwise prefer ext-hallmark.
+description: Apply the pinned ui-ux-pro-max design toolkit. Use when the user names ui-ux-pro-max explicitly; otherwise prefer ext-hallmark for UI work.
 trigger: model_decision
 ---
 

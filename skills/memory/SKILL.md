@@ -1,6 +1,8 @@
 ---
 name: memory
-description: Durable local SQLite memory: store and search episodes, facts and corrections. Use when the user says "remember this", when you need a past decision, preference or fix, or before debugging (check corrections first).
+description: Durable local SQLite memory for episodes, facts and corrections. Use when the user says remember this, or you need a past decision, preference or fix.
+triggers: [remember, last time, stored memory, decided last time, my preference, i prefer, save this fix, recall]
+on_demand: true
 version: 0.1.0
 allowed-tools: Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/memory.py *), Bash(python3 scripts/memory.py *), Read
 ---

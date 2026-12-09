@@ -1,0 +1,62 @@
+{"id": "h001", "prompt": "Run the audit on this repo and refresh audit.json so the dashboard shows current prompt scores.", "expect": ["agentkit-audit"], "kind": "single"}
+{"id": "h002", "prompt": "Make this revenue-by-region bar chart less ugly and colorblind safe, the axis labels are a mess.", "expect": ["chart-design"], "kind": "single"}
+{"id": "h003", "prompt": "I want this long session to stop itself around 150k tokens and ask me before it keeps going.", "expect": ["context-budget"], "kind": "single"}
+{"id": "h004", "prompt": "Write a short checkpoint of goal, decisions and state so we can survive compaction.", "expect": ["context-compressor"], "kind": "single"}
+{"id": "h005", "prompt": "What did I ship since yesterday? Need three lines for standup.", "expect": ["daily-standup"], "kind": "single"}
+{"id": "h006", "prompt": "Should we pick Snowflake or BigQuery for our warehouse? Need an ADR with trade-offs.", "expect": ["data-architect"], "kind": "single"}
+{"id": "h007", "prompt": "Our ETL job loads logs into the data lake and keeps timing out, help me sort out the pipeline.", "expect": ["data-eng-router"], "kind": "single"}
+{"id": "h008", "prompt": "What checks should this dbt model have before it ships? Freshness, nulls, duplicates, PII.", "expect": ["data-quality-standards"], "kind": "single"}
+{"id": "h009", "prompt": "Help me shape these retention metrics into a story with a big idea and a closing ask.", "expect": ["data-storytelling"], "kind": "single"}
+{"id": "h010", "prompt": "test_checkout fails with a KeyError on CI but passes locally. Find the root cause, do not just patch it.", "expect": ["debug-loop"], "kind": "single"}
+{"id": "h011", "prompt": "Format this quarterly report docx so it looks professional with consistent fonts and tables.", "expect": ["doc-standards"], "kind": "single"}
+{"id": "h012", "prompt": "Draw an architecture diagram of how our payments service works, from the actual codebase.", "expect": ["ext-archify"], "kind": "single"}
+{"id": "h013", "prompt": "Write a CDK stack for a Lambda behind API Gateway with an S3 trigger and a tight IAM role.", "expect": ["ext-aws"], "kind": "single"}
+{"id": "h014", "prompt": "How do I wire an Azure Function to Entra ID auth and deploy it to App Service?", "expect": ["ext-azure"], "kind": "single"}
+{"id": "h015", "prompt": "pytest and npm install output is flooding my context, compress the shell noise.", "expect": ["ext-cli-ops"], "kind": "single"}
+{"id": "h016", "prompt": "Set up the CodeGraph CLI so I can search symbols and see what calls what.", "expect": ["ext-codegraph"], "kind": "single"}
+{"id": "h017", "prompt": "Help me set up Unity Catalog permissions and a Delta Lake job in Databricks.", "expect": ["ext-databricks"], "kind": "single"}
+{"id": "h018", "prompt": "Make a flowchart of our user signup approval process for the wiki.", "expect": ["ext-diagrams"], "kind": "single"}
+{"id": "h019", "prompt": "Is there already an existing skill for managing Terraform before I write my own?", "expect": ["ext-gap-discovery"], "kind": "single"}
+{"id": "h020", "prompt": "Deploy this container to Cloud Run and call a Vertex AI endpoint from it.", "expect": ["ext-gcp"], "kind": "single"}
+{"id": "h021", "prompt": "Redesign my landing page, it looks like generic AI slop. Audit the UI too.", "expect": ["ext-hallmark"], "kind": "single"}
+{"id": "h022", "prompt": "Generate a hero image with Meta Muse and then edit it to have a warmer sunset.", "expect": ["ext-meta-muse"], "kind": "single"}
+{"id": "h023", "prompt": "I only have the compiled Electron app bundle, no source. Work out how its updater talks to the server.", "expect": ["ext-rea"], "kind": "single"}
+{"id": "h024", "prompt": "Audit this codebase for vulnerabilities, especially at the request parsing boundary.", "expect": ["ext-security-audit"], "kind": "single"}
+{"id": "h025", "prompt": "Set up sitemap, schema markup and Core Web Vitals fixes so our marketing pages rank.", "expect": ["ext-seo"], "kind": "single"}
+{"id": "h026", "prompt": "Build me a browser-based slide deck for my conference talk on observability.", "expect": ["ext-slides"], "kind": "single"}
+{"id": "h027", "prompt": "How should we shard our database and put a cache and queue in front for 50k writes per second?", "expect": ["ext-systems-design"], "kind": "single"}
+{"id": "h028", "prompt": "Use the ui-ux-pro-max toolkit to design the settings screen for our mobile app.", "expect": ["ext-ui-ux"], "kind": "single"}
+{"id": "h029", "prompt": "Add a scroll-triggered parallax and a three.js spinning product model to the homepage without killing performance.", "expect": ["frontend-motion-3d"], "kind": "single"}
+{"id": "h030", "prompt": "My RAG chatbot hallucinates and costs too much per query. How do I add evals and guardrails?", "expect": ["genai-engineering"], "kind": "single"}
+{"id": "h031", "prompt": "Proofread this README intro and make it stop sounding like ChatGPT wrote it.", "expect": ["humanizer"], "kind": "single"}
+{"id": "h032", "prompt": "Review my claude_desktop_config.json, I just added three MCP servers and want to know if anything is risky.", "expect": ["mcp-security-review"], "kind": "single"}
+{"id": "h033", "prompt": "Here are my notes from the sprint planning call, pull out action items with owners and dates.", "expect": ["meeting-to-actions"], "kind": "single"}
+{"id": "h034", "prompt": "Remember that I always want pnpm instead of npm in this project, and recall how we fixed the CORS issue last month.", "expect": ["memory"], "kind": "single"}
+{"id": "h035", "prompt": "Look over my last two weeks of sessions and find the mistakes the agent keeps repeating.", "expect": ["memory-sync"], "kind": "single"}
+{"id": "h036", "prompt": "My churn model's AUC dropped in production. Set up MLflow tracking and a drift check, and re-split without leakage.", "expect": ["ml-lifecycle"], "kind": "single"}
+{"id": "h037", "prompt": "Plan this migration, split it into parallel tasks, hand them to helpers and combine the results.", "expect": ["orchestrate"], "kind": "single"}
+{"id": "h038", "prompt": "Give me boilerplate for a new dbt staging model for the orders table with a test stub.", "expect": ["pipeline-scaffold"], "kind": "single"}
+{"id": "h039", "prompt": "Take a look at PR 342 and leave comments on any bugs before I merge.", "expect": ["pr-review"], "kind": "single"}
+{"id": "h040", "prompt": "Here is my rough prompt: make the app faster. Can you tighten it up and make it specific?", "expect": ["prompt-enhancer"], "kind": "single"}
+{"id": "h041", "prompt": "Show me analytics on my past prompts: which are vague, where I correct you, and cost per task type.", "expect": ["session-insights"], "kind": "single"}
+{"id": "h042", "prompt": "Run the health checks on this repo: is dist stale, are action SHAs pinned, skill counts right?", "expect": ["setup-guardian"], "kind": "single"}
+{"id": "h043", "prompt": "Scaffold a new skill that summarizes changelogs, with the reference folder and a golden test.", "expect": ["skill-forge"], "kind": "single"}
+{"id": "h044", "prompt": "I just cloned this unfamiliar repo with no index. Map the structure and trace the entry points.", "expect": ["smart-navigator"], "kind": "single"}
+{"id": "h045", "prompt": "Write this up as a short spec before we build: users want to export reports as CSV.", "expect": ["spec-writer"], "kind": "single"}
+{"id": "h046", "prompt": "I keep burning context reading whole files and logs, how do I read less and still find things?", "expect": ["token-saver"], "kind": "single"}
+{"id": "h047", "prompt": "Rename the variable tmp to userCount in this function.", "expect": [], "kind": "none"}
+{"id": "h048", "prompt": "Explain what this line does: const x = arr.reduce((a, b) => a + b, 0);", "expect": [], "kind": "none"}
+{"id": "h049", "prompt": "Format this date string as YYYY-MM-DD in Python.", "expect": [], "kind": "none"}
+{"id": "h050", "prompt": "Convert this for loop into a list comprehension.", "expect": [], "kind": "none"}
+{"id": "h051", "prompt": "Add a null check before accessing user.profile.name.", "expect": [], "kind": "none"}
+{"id": "h052", "prompt": "Change the button text from Submit to Save and update the matching label.", "expect": [], "kind": "none"}
+{"id": "h053", "prompt": "What is the difference between let and const in JavaScript?", "expect": [], "kind": "none"}
+{"id": "h054", "prompt": "Sort this array of objects by the createdAt field descending.", "expect": [], "kind": "none"}
+{"id": "h055", "prompt": "Review PR 212 for bugs and also check whether it introduces any injection or auth vulnerabilities.", "expect": ["ext-security-audit", "pr-review"], "kind": "multi"}
+{"id": "h056", "prompt": "Turn our Q3 churn analysis into a story with a clear arc and build it as an HTML slide deck for the board.", "expect": ["data-storytelling", "ext-slides"], "kind": "multi"}
+{"id": "h057", "prompt": "Pick between Airflow and Dagster for our nightly loads and write the ADR, then scaffold the first asset for the orders feed.", "expect": ["data-architect", "pipeline-scaffold"], "kind": "multi"}
+{"id": "h058", "prompt": "Redesign our landing page so it does not look generic, and add a scroll-driven 3D hero animation.", "expect": ["ext-hallmark", "frontend-motion-3d"], "kind": "multi"}
+{"id": "h059", "prompt": "hey", "expect": [], "kind": "greeting"}
+{"id": "h060", "prompt": "thank you", "expect": [], "kind": "greeting"}
+{"id": "h061", "prompt": "cool", "expect": [], "kind": "greeting"}
+{"id": "h062", "prompt": "good night", "expect": [], "kind": "greeting"}

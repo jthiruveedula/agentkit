@@ -1,6 +1,6 @@
 ---
 name: token-saver
-description: 'Cuts input-token burn: search before read, line ranges, diff-first, batched calls, no re-reads, terse output. Use when a session burns context, reads feel wasteful, or a task spans many files/logs/shell output.'
+description: Cut input-token burn with search-before-read, line ranges, diffs, batched calls and terse output. Use when a session burns context or reads feel wasteful.
 allowed-tools: Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/estimate.py *), Bash(python3 scripts/estimate.py *), Bash(git diff *), Read
 version: 0.1.0
 ---

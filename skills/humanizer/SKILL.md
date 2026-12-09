@@ -1,6 +1,8 @@
 ---
 name: humanizer
-description: Fix grammar and rewrite prose, docs or slide text so it stops reading like AI output, with a deterministic AI-tell detector. Use when asked to humanize, de-AI, proofread or tighten text, docs or a deck.
+description: Rewrite prose or docs so they stop reading like AI output. Use when asked to humanize, de-AI, proofread or tighten text.
+triggers: [humanize, humanise, de-ai, proofread, sounds human, sound human, sound less like ai, reads like ai, robotic, ai tells, grammar, buzzwords]
+on_demand: true
 version: 0.1.0
 allowed-tools: Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/detect.py *), Bash(python3 scripts/detect.py *), Bash(./scripts/sync-external.sh humanizer), Read, Edit, Write
 ---

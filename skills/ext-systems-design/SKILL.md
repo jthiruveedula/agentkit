@@ -1,6 +1,8 @@
 ---
 name: ext-systems-design
-description: Route system design questions to pinned anthropics/skills and awesome-system-design-resources. Use when making an architecture, scaling, DB/cache/queue, CAP or sharding decision and wanting deeper references.
+description: Answer system design questions (scaling, databases, caches, queues, CAP, sharding) with pinned references. Use when making an architecture or scaling decision.
+triggers: [system design, shard, sharding, scale, scaling, cap theorem, cap, message queue, load balancer, rate limiter, consistent hashing, replication, url shortener]
+on_demand: true
 version: 0.1.0
 allowed-tools: Bash(./scripts/sync-external.sh *), Read, Grep
 ---

@@ -1,6 +1,8 @@
 ---
 name: skill-forge
-description: Scaffolds a compliant new skill (SKILL.md, reference/scripts/tests, golden test stub) from a one-line description. Use when asked to create, scaffold, or add a new skill to this repo.
+description: Scaffold a compliant new skill (SKILL.md, scripts, golden test stub) from a one-line idea. Use when asked to create or add a skill here.
+triggers: [new skill, create a skill, add a skill, scaffold a skill, skill scaffold, skill md, skill forge]
+on_demand: true
 version: 0.1.0
 allowed-tools: Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/scaffold.py *), Bash(python3 scripts/scaffold.py *), Bash(python3 scripts/validate.py), Bash(python3 scripts/build.py), Read, Write
 ---

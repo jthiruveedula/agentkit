@@ -1,6 +1,6 @@
 ---
 name: ml-lifecycle
-description: Run an ML project from framing and leakage-safe splits through tracking, evaluation, registry, serving and drift monitoring. Use when training or evaluating a model, setting up MLflow/W&B, deploying a model, or when performance dropped.
+description: Run an ML project from leakage-safe splits through tracking, evaluation, registry, serving and drift monitoring. Use when training, evaluating or deploying a model.
 allowed-tools: Read, Edit, Write, Grep
 version: 0.1.0
 ---

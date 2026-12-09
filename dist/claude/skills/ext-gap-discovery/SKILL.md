@@ -1,6 +1,6 @@
 ---
 name: ext-gap-discovery
-description: Search the pinned VoltAgent/awesome-agent-skills index for an existing skill. Use when the user wants a capability this repo lacks and asks what already exists before authoring a new skill.
+description: Search the pinned awesome-agent-skills index for an existing skill before writing a new one. Use when the user asks whether a skill already exists.
 allowed-tools: Bash(./scripts/sync-external.sh *), Read, Grep
 version: 0.1.0
 ---

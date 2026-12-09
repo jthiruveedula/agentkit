@@ -1,6 +1,8 @@
 ---
 name: ext-archify
-description: Route architecture, sequence, dataflow, ERD and lifecycle diagrams of a real codebase or system to the pinned tt-a1i/archify. Use when asked to diagram a codebase or repo architecture, draw how a service works, or make a sequence, dataflow or ERD diagram of our system.
+description: Diagram a real codebase or system (architecture, sequence, dataflow, ERD) via the pinned archify. Use when asked to diagram our repo, service or schema.
+triggers: [architecture diagram, architecture of this repo, draw architecture, sequence diagram, erd, dataflow, data flow diagram, diagram the codebase, diagram this repo, request flows]
+on_demand: true
 version: 0.1.0
 allowed-tools: Bash(./scripts/sync-external.sh *), Read, Grep
 ---

@@ -1,5 +1,5 @@
 ---
-description: Score an agentkit repo (prompt density, orchestration, context, security, site) into audit.json with APS. Use when auditing skill/agent prompts or refreshing the audit dashboard.
+description: Score an agentkit repo's skill and agent prompts into audit.json and APS. Use when auditing prompts or refreshing the audit dashboard.
 ---
 
 # Agentkit Audit

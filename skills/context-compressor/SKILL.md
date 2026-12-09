@@ -1,6 +1,8 @@
 ---
 name: context-compressor
-description: Write short summarization checkpoints (goal, decisions+reasons, state, open threads, memory keys) to survive context pressure. Use when a session is long, before compaction or risky multi-step runs, at task boundaries, or before handoff.
+description: Write a short checkpoint (goal, decisions, state, open threads) before compaction or handoff. Use when a session runs long or work changes hands.
+triggers: [checkpoint compact, handoff, handing off, hand off, open threads, summarize the goal, compaction, decisions and reasons]
+on_demand: true
 version: 0.1.0
 allowed-tools: Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/checkpoint.py *), Bash(python3 scripts/checkpoint.py *), Read
 ---

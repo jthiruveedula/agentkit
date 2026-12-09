@@ -1,5 +1,5 @@
 ---
-description: Scaffolds a compliant new skill (SKILL.md, reference/scripts/tests, golden test stub) from a one-line description. Use when asked to create, scaffold, or add a new skill to this repo.
+description: Scaffold a compliant new skill (SKILL.md, scripts, golden test stub) from a one-line idea. Use when asked to create or add a skill here.
 ---
 
 # Skill Forge

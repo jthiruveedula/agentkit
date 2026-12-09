@@ -1,0 +1,161 @@
+{"id": "g001", "prompt": "run the agentkit audit and refresh audit.json", "expect": ["agentkit-audit"], "kind": "single"}
+{"id": "g002", "prompt": "Score this repo's skill and agent prompts for density and security and give me the APS number for the dashboard", "expect": ["agentkit-audit"], "kind": "single"}
+{"id": "g003", "prompt": "whats our aps score now", "expect": ["agentkit-audit"], "kind": "single"}
+{"id": "g004", "prompt": "which chart type should I use for churn by cohort", "expect": ["chart-design"], "kind": "single"}
+{"id": "g005", "prompt": "make this matplotlib bar chart more honest and readable, the colors are awful and the axis starts at 40 for no reason", "expect": ["chart-design"], "kind": "single"}
+{"id": "g006", "prompt": "restyle our kpi tiles and dashboard colours so they are accesible", "expect": ["chart-design"], "kind": "single"}
+{"id": "g007", "prompt": "pause this session when we hit the token budget", "expect": ["context-budget"], "kind": "single"}
+{"id": "g008", "prompt": "I want long runs to stop at a token budget, write a checkpoint, and then resume cleanly after I clear", "expect": ["context-budget"], "kind": "single"}
+{"id": "g009", "prompt": "set up a context budget monitor for claude code", "expect": ["context-budget"], "kind": "single"}
+{"id": "g010", "prompt": "write a checkpoint before we compact", "expect": ["context-compressor"], "kind": "single"}
+{"id": "g011", "prompt": "This session is getting long and I am handing it off tomorrow, so summarize the goal, decisions with reasons, and open threads somewhere safe", "expect": ["context-compressor"], "kind": "single"}
+{"id": "g012", "prompt": "make a short handoff summary of where we are", "expect": ["context-compressor"], "kind": "single"}
+{"id": "g013", "prompt": "standup update please", "expect": ["daily-standup"], "kind": "single"}
+{"id": "g014", "prompt": "summarize what I committed and which PRs I closed since yesterday into did, doing, blocked", "expect": ["daily-standup"], "kind": "single"}
+{"id": "g015", "prompt": "what did i do yesterday", "expect": ["daily-standup"], "kind": "single"}
+{"id": "g016", "prompt": "snowflake or bigquery for our warehouse", "expect": ["data-architect"], "kind": "single"}
+{"id": "g017", "prompt": "We need to decide between Airflow and Dagster for orchestration and I want the trade-offs written up as an ADR", "expect": ["data-architect"], "kind": "single"}
+{"id": "g018", "prompt": "should we go streaming or batch for clickstream ingest", "expect": ["data-architect"], "kind": "single"}
+{"id": "g019", "prompt": "help me with our etl pipeline", "expect": ["data-eng-router"], "kind": "single"}
+{"id": "g020", "prompt": "I have a data lake that loads nightly into a warehouse and the job keeps failing, can you look at what platform it runs on and help", "expect": ["data-eng-router"], "kind": "single"}
+{"id": "g021", "prompt": "my elt load is slow, no idea which cloud tooling to use", "expect": ["data-eng-router"], "kind": "single"}
+{"id": "g022", "prompt": "what checks should this dbt model have", "expect": ["data-quality-standards"], "kind": "single"}
+{"id": "g023", "prompt": "Before this pipeline ships, add tests for schema, freshness, row volume, idempotency and PII columns", "expect": ["data-quality-standards"], "kind": "single"}
+{"id": "g024", "prompt": "write freshness and null tests for the orders table pipeline", "expect": ["data-quality-standards"], "kind": "single"}
+{"id": "g025", "prompt": "help me find the big idea for this quarterly metrics update", "expect": ["data-storytelling"], "kind": "single"}
+{"id": "g026", "prompt": "I have a pile of analysis results and need a storyline with action titles and a closing ask for the exec readout", "expect": ["data-storytelling"], "kind": "single"}
+{"id": "g027", "prompt": "turn our launch into a story with a storyboard", "expect": ["data-storytelling"], "kind": "single"}
+{"id": "g028", "prompt": "test_parse_dates fails and I don't know why, find the root cause", "expect": ["debug-loop"], "kind": "single"}
+{"id": "g029", "prompt": "Here is a stack trace from a crash I can reproduce every time, please hypothesize and narrow it down instead of just patching it", "expect": ["debug-loop"], "kind": "single"}
+{"id": "g030", "prompt": "why does this flaky test keep failing on ci", "expect": ["debug-loop"], "kind": "single"}
+{"id": "g031", "prompt": "make this docx look professional", "expect": ["doc-standards"], "kind": "single"}
+{"id": "g032", "prompt": "Format the attached Excel report and the PowerPoint in a consistent house style with a proper palette and typography", "expect": ["doc-standards"], "kind": "single"}
+{"id": "g033", "prompt": "polish my pdf so it looks corporate", "expect": ["doc-standards"], "kind": "single"}
+{"id": "g034", "prompt": "draw the architecture of this repo", "expect": ["ext-archify"], "kind": "single"}
+{"id": "g035", "prompt": "Make a sequence diagram showing how a request flows through our auth service and database", "expect": ["ext-archify"], "kind": "single"}
+{"id": "g036", "prompt": "generate an erd of our system's tables", "expect": ["ext-archify"], "kind": "single"}
+{"id": "g037", "prompt": "write a CDK stack for a Lambda behind API Gateway", "expect": ["ext-aws"], "kind": "single"}
+{"id": "g038", "prompt": "my S3 bucket policy and IAM role are denying the Lambda access, how do I fix the permissions", "expect": ["ext-aws"], "kind": "single"}
+{"id": "g039", "prompt": "aws iam least privilege for ecs task role", "expect": ["ext-aws"], "kind": "single"}
+{"id": "g040", "prompt": "deploy this to Azure App Service", "expect": ["ext-azure"], "kind": "single"}
+{"id": "g041", "prompt": "Our AKS pod cannot authenticate to Key Vault with the managed identity, how do I fix the Entra ID setup", "expect": ["ext-azure"], "kind": "single"}
+{"id": "g042", "prompt": "set up azure functions with a blob trigger", "expect": ["ext-azure"], "kind": "single"}
+{"id": "g043", "prompt": "my shell output is flooding the context, compress it", "expect": ["ext-cli-ops"], "kind": "single"}
+{"id": "g044", "prompt": "install jfrog boost so verbose npm and pytest logs stop eating tokens", "expect": ["ext-cli-ops"], "kind": "single"}
+{"id": "g045", "prompt": "wire boost into claude code", "expect": ["ext-cli-ops"], "kind": "single"}
+{"id": "g046", "prompt": "install codegraph", "expect": ["ext-codegraph"], "kind": "single"}
+{"id": "g047", "prompt": "I want symbol search and call paths in this repo but the codegraph cli is not installed, set it up", "expect": ["ext-codegraph"], "kind": "single"}
+{"id": "g048", "prompt": "bootstrap the code graph tool so i can see blast radius", "expect": ["ext-codegraph"], "kind": "single"}
+{"id": "g049", "prompt": "set up a unity catalog schema for our tables", "expect": ["ext-databricks"], "kind": "single"}
+{"id": "g050", "prompt": "How do I schedule a Databricks job that runs a notebook and writes to a Delta Lake table?", "expect": ["ext-databricks"], "kind": "single"}
+{"id": "g051", "prompt": "databricks asset bundle for a workflow", "expect": ["ext-databricks"], "kind": "single"}
+{"id": "g052", "prompt": "draw a flowchart of our signup process", "expect": ["ext-diagrams"], "kind": "single"}
+{"id": "g053", "prompt": "Create a swimlane diagram of the hiring workflow between recruiting, managers and finance", "expect": ["ext-diagrams"], "kind": "single"}
+{"id": "g054", "prompt": "need a generic state machine diagram for an order", "expect": ["ext-diagrams"], "kind": "single"}
+{"id": "g055", "prompt": "is there already a skill that does pdf form filling", "expect": ["ext-gap-discovery"], "kind": "single"}
+{"id": "g056", "prompt": "Before I write a new skill, search the existing agent skills index and tell me if one already covers this", "expect": ["ext-gap-discovery"], "kind": "single"}
+{"id": "g057", "prompt": "does anyone have a skill for terraform", "expect": ["ext-gap-discovery"], "kind": "single"}
+{"id": "g058", "prompt": "deploy this container to Cloud Run", "expect": ["ext-gcp"], "kind": "single"}
+{"id": "g059", "prompt": "I need to call a Vertex AI endpoint from BigQuery and set up the IAM service account correctly", "expect": ["ext-gcp"], "kind": "single"}
+{"id": "g060", "prompt": "gcp bigquery partitioned table setup", "expect": ["ext-gcp"], "kind": "single"}
+{"id": "g061", "prompt": "redesign my landing page, it looks generic", "expect": ["ext-hallmark"], "kind": "single"}
+{"id": "g062", "prompt": "Build a pricing page for my SaaS that doesn't look like every other AI generated site", "expect": ["ext-hallmark"], "kind": "single"}
+{"id": "g063", "prompt": "audit this react component ui for slop", "expect": ["ext-hallmark"], "kind": "single"}
+{"id": "g064", "prompt": "generate a hero image with meta muse", "expect": ["ext-meta-muse"], "kind": "single"}
+{"id": "g065", "prompt": "I need AI generated textures and mockup assets, edit the last image to be warmer and iterate", "expect": ["ext-meta-muse"], "kind": "single"}
+{"id": "g066", "prompt": "make me some image assets using muse", "expect": ["ext-meta-muse"], "kind": "single"}
+{"id": "g067", "prompt": "figure out what this apk does, I only have the file", "expect": ["ext-rea"], "kind": "single"}
+{"id": "g068", "prompt": "Reverse engineer this Electron app bundle and tell me how its update mechanism works, no source available", "expect": ["ext-rea"], "kind": "single"}
+{"id": "g069", "prompt": "decompile this binary and find the license check", "expect": ["ext-rea"], "kind": "single"}
+{"id": "g070", "prompt": "audit this code for vulnerabilities", "expect": ["ext-security-audit"], "kind": "single"}
+{"id": "g071", "prompt": "Review my login endpoint and file upload handler for injection, auth bypass and other security holes", "expect": ["ext-security-audit"], "kind": "single"}
+{"id": "g072", "prompt": "is this new api route safe from ssrf", "expect": ["ext-security-audit"], "kind": "single"}
+{"id": "g073", "prompt": "run an seo audit on my site", "expect": ["ext-seo"], "kind": "single"}
+{"id": "g074", "prompt": "Add schema markup and a sitemap to the marketing pages and check core web vitals", "expect": ["ext-seo"], "kind": "single"}
+{"id": "g075", "prompt": "make my site show up in ai search results", "expect": ["ext-seo"], "kind": "single"}
+{"id": "g076", "prompt": "build a slide deck in html for my talk", "expect": ["ext-slides"], "kind": "single"}
+{"id": "g077", "prompt": "Convert my PPTX into web slides I can present from the browser", "expect": ["ext-slides"], "kind": "single"}
+{"id": "g078", "prompt": "make a pitch deck that runs in the browser", "expect": ["ext-slides"], "kind": "single"}
+{"id": "g079", "prompt": "how should I shard this database", "expect": ["ext-systems-design"], "kind": "single"}
+{"id": "g080", "prompt": "We are hitting scaling limits, should we add a cache or a message queue, and what does CAP mean for our design?", "expect": ["ext-systems-design"], "kind": "single"}
+{"id": "g081", "prompt": "design a url shortener that scales", "expect": ["ext-systems-design"], "kind": "single"}
+{"id": "g082", "prompt": "use the ui-ux-pro-max toolkit for my dashboard design", "expect": ["ext-ui-ux"], "kind": "single"}
+{"id": "g083", "prompt": "Apply ui-ux-pro-max to review the navigation and spacing of my mobile app screens", "expect": ["ext-ui-ux"], "kind": "single"}
+{"id": "g084", "prompt": "run ui ux pro max on this form", "expect": ["ext-ui-ux"], "kind": "single"}
+{"id": "g085", "prompt": "add a scroll animation to the hero", "expect": ["frontend-motion-3d"], "kind": "single"}
+{"id": "g086", "prompt": "I want an interactive 3D product viewer with three.js that stays under a performance budget and respects reduced motion", "expect": ["frontend-motion-3d"], "kind": "single"}
+{"id": "g087", "prompt": "gsap scrolltrigger or css for this reveal effect", "expect": ["frontend-motion-3d"], "kind": "single"}
+{"id": "g088", "prompt": "my rag app hallucinates a lot", "expect": ["genai-engineering"], "kind": "single"}
+{"id": "g089", "prompt": "Our LLM agent is slow and costs too much per request, help me add caching, guardrails and an eval set", "expect": ["genai-engineering"], "kind": "single"}
+{"id": "g090", "prompt": "how do i eval a retrieval pipeline", "expect": ["genai-engineering"], "kind": "single"}
+{"id": "g091", "prompt": "make this paragraph sound less like AI", "expect": ["humanizer"], "kind": "single"}
+{"id": "g092", "prompt": "Proofread my README and tighten it, it reads very robotic and full of buzzwords", "expect": ["humanizer"], "kind": "single"}
+{"id": "g093", "prompt": "de-ai this blog post pls", "expect": ["humanizer"], "kind": "single"}
+{"id": "g094", "prompt": "review my .mcp.json for security problems", "expect": ["mcp-security-review"], "kind": "single"}
+{"id": "g095", "prompt": "I am adding a new MCP server to claude_desktop_config.json, check it for unpinned packages, secrets and broad filesystem access", "expect": ["mcp-security-review"], "kind": "single"}
+{"id": "g096", "prompt": "is this mcp server config safe", "expect": ["mcp-security-review"], "kind": "single"}
+{"id": "g097", "prompt": "extract action items from these meeting notes", "expect": ["meeting-to-actions"], "kind": "single"}
+{"id": "g098", "prompt": "Here is the transcript of our planning call, list who owns what and by when", "expect": ["meeting-to-actions"], "kind": "single"}
+{"id": "g099", "prompt": "pull todos with owners out of this call summary", "expect": ["meeting-to-actions"], "kind": "single"}
+{"id": "g100", "prompt": "remember that I prefer pnpm over npm", "expect": ["memory"], "kind": "single"}
+{"id": "g101", "prompt": "what did we decide last time about the retry policy, check your stored memory", "expect": ["memory"], "kind": "single"}
+{"id": "g102", "prompt": "save this fix to `memory` so we do not repeat it", "expect": ["memory"], "kind": "single"}
+{"id": "g103", "prompt": "do a retro on my last sessions for recurring mistakes", "expect": ["memory-sync"], "kind": "single"}
+{"id": "g104", "prompt": "Look through recent session history, find the errors the agent keeps repeating and write durable corrections", "expect": ["memory-sync"], "kind": "single"}
+{"id": "g105", "prompt": "why does the agent keep making the same mistakes", "expect": ["memory-sync"], "kind": "single"}
+{"id": "g106", "prompt": "set up mlflow tracking for my training runs", "expect": ["ml-lifecycle"], "kind": "single"}
+{"id": "g107", "prompt": "My model accuracy dropped in production, check for drift and help me set up evaluation and monitoring", "expect": ["ml-lifecycle"], "kind": "single"}
+{"id": "g108", "prompt": "split data without leakage for a churn model", "expect": ["ml-lifecycle"], "kind": "single"}
+{"id": "g109", "prompt": "plan this and fan it out to subagents", "expect": ["orchestrate"], "kind": "single"}
+{"id": "g110", "prompt": "I have a big goal touching the API, the database and the docs, so break it into tasks, delegate in parallel, verify and combine the results", "expect": ["orchestrate"], "kind": "single"}
+{"id": "g111", "prompt": "orchestrate the migration across all services", "expect": ["orchestrate"], "kind": "single"}
+{"id": "g112", "prompt": "create a new dbt model for orders", "expect": ["pipeline-scaffold"], "kind": "single"}
+{"id": "g113", "prompt": "Scaffold an Airflow DAG with bronze, silver and gold naming and a test stub for the daily sales load", "expect": ["pipeline-scaffold"], "kind": "single"}
+{"id": "g114", "prompt": "boilerplate for a dagster asset", "expect": ["pipeline-scaffold"], "kind": "single"}
+{"id": "g115", "prompt": "review PR 214", "expect": ["pr-review"], "kind": "single"}
+{"id": "g116", "prompt": "Please look at my open pull request before merge and comment on any correctness bugs", "expect": ["pr-review"], "kind": "single"}
+{"id": "g117", "prompt": "check this branch before i merge it", "expect": ["pr-review"], "kind": "single"}
+{"id": "g118", "prompt": "improve this prompt: summarize emails", "expect": ["prompt-enhancer"], "kind": "single"}
+{"id": "g119", "prompt": "Here is my rough prompt for the agent, it is vague and underspecified, rewrite it so it works better", "expect": ["prompt-enhancer"], "kind": "single"}
+{"id": "g120", "prompt": "tighten up my prompt pls", "expect": ["prompt-enhancer"], "kind": "single"}
+{"id": "g121", "prompt": "show me prompt analytics for my past sessions", "expect": ["session-insights"], "kind": "single"}
+{"id": "g122", "prompt": "Give me a friction report on my Claude Code sessions: vague prompts, corrections, tool errors and cost per intent", "expect": ["session-insights"], "kind": "single"}
+{"id": "g123", "prompt": "what should i automate based on my history", "expect": ["session-insights"], "kind": "single"}
+{"id": "g124", "prompt": "run the repo health checks", "expect": ["setup-guardian"], "kind": "single"}
+{"id": "g125", "prompt": "Check that dist is fresh, install targets are right, and the action SHAs are pinned in this repo", "expect": ["setup-guardian"], "kind": "single"}
+{"id": "g126", "prompt": "is dist stale", "expect": ["setup-guardian"], "kind": "single"}
+{"id": "g127", "prompt": "scaffold a new skill called changelog-writer", "expect": ["skill-forge"], "kind": "single"}
+{"id": "g128", "prompt": "Create a compliant new skill in this repo with SKILL.md, a golden test stub and reference folder from this one-line idea", "expect": ["skill-forge"], "kind": "single"}
+{"id": "g129", "prompt": "add a new skill for release notes", "expect": ["skill-forge"], "kind": "single"}
+{"id": "g130", "prompt": "I just cloned this unfamiliar repo, help me get oriented", "expect": ["smart-navigator"], "kind": "single"}
+{"id": "g131", "prompt": "There is no code index here, so map the manifests and tree and trace the entry points before we change anything", "expect": ["smart-navigator"], "kind": "single"}
+{"id": "g132", "prompt": "how is this project laid out", "expect": ["smart-navigator"], "kind": "single"}
+{"id": "g133", "prompt": "write a spec for a dark mode toggle", "expect": ["spec-writer"], "kind": "single"}
+{"id": "g134", "prompt": "Turn this rough feature idea into a short design doc with scope, non-goals and acceptance criteria before we build it", "expect": ["spec-writer"], "kind": "single"}
+{"id": "g135", "prompt": "write this bug up as a spec", "expect": ["spec-writer"], "kind": "single"}
+{"id": "g136", "prompt": "stop burning tokens reading whole files", "expect": ["token-saver"], "kind": "single"}
+{"id": "g137", "prompt": "This task spans lots of logs and files and my context keeps filling up, help me read cheaper", "expect": ["token-saver"], "kind": "single"}
+{"id": "g138", "prompt": "reduce my token usage on this refactor", "expect": ["token-saver"], "kind": "single"}
+{"id": "g139", "prompt": "rename the variable tmp to buffer in utils.py", "expect": [], "kind": "none"}
+{"id": "g140", "prompt": "what does this regex ^\\d{3}-\\d{4}$ match", "expect": [], "kind": "none"}
+{"id": "g141", "prompt": "add a type hint to the return value of load_config", "expect": [], "kind": "none"}
+{"id": "g142", "prompt": "bump the version string in setup.py to 2.4.1", "expect": [], "kind": "none"}
+{"id": "g143", "prompt": "the loop in paginate() runs one too many times, change range(n+1) to range(n)", "expect": [], "kind": "none"}
+{"id": "g144", "prompt": "convert this for loop into a list comprehension", "expect": [], "kind": "none"}
+{"id": "g145", "prompt": "delete the unused import on line 3", "expect": [], "kind": "none"}
+{"id": "g146", "prompt": "change the button label from Submit to Save", "expect": [], "kind": "none"}
+{"id": "g147", "prompt": "what is the difference between let and const", "expect": [], "kind": "none"}
+{"id": "g148", "prompt": "make this function return early if the list is empty", "expect": [], "kind": "none"}
+{"id": "g149", "prompt": "fix the typo in the docstring of get_user", "expect": [], "kind": "none"}
+{"id": "g150", "prompt": "swap the order of the two arguments in this call", "expect": [], "kind": "none"}
+{"id": "g151", "prompt": "scaffold a dbt model for daily revenue and add schema, freshness and PII checks to it", "expect": ["data-quality-standards", "pipeline-scaffold"], "kind": "multi"}
+{"id": "g152", "prompt": "review pull request 87 and also do a security audit of the code it changes", "expect": ["ext-security-audit", "pr-review"], "kind": "multi"}
+{"id": "g153", "prompt": "build an html slide deck for our launch and shape the story and big idea first", "expect": ["data-storytelling", "ext-slides"], "kind": "multi"}
+{"id": "g154", "prompt": "draw an architecture diagram of this repo and run an SEO audit on its public site", "expect": ["ext-archify", "ext-seo"], "kind": "multi"}
+{"id": "g155", "prompt": "write a spec for the new export feature and then orchestrate the work across subagents", "expect": ["orchestrate", "spec-writer"], "kind": "multi"}
+{"id": "g156", "prompt": "proofread my quarterly report docx so it sounds human and format it in house style", "expect": ["doc-standards", "humanizer"], "kind": "multi"}
+{"id": "g157", "prompt": "hi", "expect": [], "kind": "greeting"}
+{"id": "g158", "prompt": "hello", "expect": [], "kind": "greeting"}
+{"id": "g159", "prompt": "thanks", "expect": [], "kind": "greeting"}
+{"id": "g160", "prompt": "good morning", "expect": [], "kind": "greeting"}
+{"id": "g161", "prompt": "ok", "expect": [], "kind": "greeting"}

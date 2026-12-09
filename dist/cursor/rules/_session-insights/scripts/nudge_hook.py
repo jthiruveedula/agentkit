@@ -22,7 +22,9 @@ import sys
 
 # Only cheap stdlib at import time: this runs on every prompt. The installer
 # imports its heavier modules lazily.
-HERE = os.path.dirname(os.path.abspath(__file__))
+# realpath: the hook names the real file, not a skills link an on-demand
+# install removes.
+HERE = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, HERE)  # prompt_signals sits beside this script
 from prompt_signals import (  # noqa: E402
     ACCEPTANCE_RE,

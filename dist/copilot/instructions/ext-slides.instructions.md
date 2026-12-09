@@ -1,5 +1,5 @@
 ---
-description: Route HTML slide decks and presentations to the pinned zarazhangrui/frontend-slides. Use when asked to build a presentation, slide deck, or pitch or talk slides for the web/browser, or to convert PPT/PPTX to web slides; not for producing .pptx files.
+description: Build HTML slide decks and browser presentations, or convert PPTX to web slides. Use when asked for a deck or talk slides for the browser.
 ---
 
 # External: slides (frontend-slides)
