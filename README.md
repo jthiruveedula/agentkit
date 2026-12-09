@@ -23,6 +23,7 @@ Claude Code, GitHub Copilot, Cursor and Antigravity with one command.**
 [Which skill?](#start-here-which-skill-or-agent) ·
 [Orchestration](#orchestration) ·
 [Token economy](#token-economy) ·
+[On-demand loading](#how-skills-load-on-demand) ·
 [Catalog](#skill-catalog) ·
 [Prompt analytics](#prompt-analytics) ·
 [Contribute](#build--test--contribute)
@@ -39,16 +40,21 @@ judging.
 |---|---|
 | **46 skills, 12 subagents** | Data platforms, pipelines, data quality, RAG and evals, ML lifecycle, frontend motion and 3D, review and debugging. |
 | **4 tools, 1 source** | Each skill is one `SKILL.md`; `build.py` emits the Claude Code, Copilot, Cursor and Antigravity adapters. |
+| **Small startup** | Skills load on demand: a fresh session starts with a ~140-token index, a 95.8% cut, and a greeting loads no skill. |
 | **Session costs you can see** | Live context budget with pause/resume, per-session spend audits, prompt analytics. |
 | **Private** | MIT licensed. No telemetry, no external calls beyond what you run yourself (`sync-external.sh`, `gh`, `npm`). |
 
 ## Quickstart
 
 ```sh
-# macOS / Linux: clone once, symlink everywhere
+# macOS / Linux: clone once, then install
 git clone https://github.com/jthiruveedula/agentkit.git ~/agentkit
 cd ~/agentkit && ./install.sh
 ```
+
+The default install links no skills: a router picks the one or two each task needs (see
+[How skills load](#how-skills-load-on-demand)). `./install.sh --full` links every skill as
+before.
 
 <details>
 <summary><b>Windows, npx, uvx</b></summary>
@@ -75,15 +81,15 @@ Recommended for Claude Code: a live session token budget with automatic pause/re
 [Token economy](#token-economy)):
 
 ```sh
-python3 ~/.claude/skills/context-budget/scripts/install_hooks.py
+python3 ~/agentkit/skills/context-budget/scripts/install_hooks.py
 ```
 
 > [!TIP]
 > Re-running install is always safe. Already-linked files are skipped, and any file it didn't
 > create is backed up (`<file>.bak.<timestamp>`), never overwritten. Your own
 > `~/.claude/CLAUDE.md` is left untouched. `git pull` updates every tool instantly, since they
-> read through the symlinks. Add `--with-external` to also fetch every pinned
-> [external skill source](#external-skills).
+> read through the symlinks and the router. Add `--full --with-external` to also fetch every
+> pinned [external skill source](#external-skills).
 
 ## Start here: which skill or agent?
 
@@ -162,9 +168,67 @@ handful of long sessions held ~97% of all cache re-reads.
 | **Nudge** | `nudge_hook.py install` | UserPromptSubmit hook that catches vague task prompts live and asks the agent to state its target and done-condition first. Advisory, never blocks. |
 | **Cap** | `context-budget` hooks | Past `AGENTKIT_BUDGET_TOKENS` (default 200k) the agent finishes its step, writes a checkpoint to `~/.agentkit/checkpoints/`, and asks for `/compact` or `/clear`; the checkpoint is re-injected on resume. Warns once per `AGENTKIT_BUDGET_STEP` (50k). |
 | **Read less** | `token-saver`, `context-compressor` | Search before read, line ranges, diff-first; checkpoint template and linter. |
-| **Compress shell output** | `./install.sh --with-boost` | Optional [jfrog/boost](https://boost.jfrog.com) wiring (see [CLI token savings](#cli-token-savings)). |
+| **Compress shell output** | `./install.sh --full --with-boost` | Optional [jfrog/boost](https://boost.jfrog.com) wiring (see [CLI token savings](#cli-token-savings)). |
 
 Script paths are relative to `skills/`; run them with `python3`.
+
+## How skills load (on demand)
+
+A fresh session starts with a skill index of about 140 tokens instead of every skill's
+description. A plain-Python router reads each prompt before the model does and loads at most two
+skills; a greeting loads none.
+
+| Startup context, measured | Tokens (chars // 4) | Cut | `/context` |
+|---|---|---|---|
+| Before: every skill and agent listed (`1b4a8d9`) | 3,338 | baseline | 4,247 |
+| `--full` (every skill, as before) | 2,544 | 23.8% | 3,177 |
+| On demand, Claude Code (the default) | 139 | 95.8% | 209 |
+| On demand, Copilot / Cursor / Antigravity (one rule each) | 141 / 142 / 142 | within the 166 target; no baseline | not measured |
+
+| Routing, measured | Result | Gate |
+|---|---|---|
+| Golden set, 161 prompts | 98.8% routed to the expected skills | >= 95% |
+| Sealed holdout, 62 prompts, scored once | 96.8% | >= 90% |
+| `hi`, `hello`, `thanks`, `good morning`, `ok` | 0 skills loaded, each one logged | 100%, release-blocking |
+| False loads (a skill for a prompt that needs none) | golden 0%, holdout 1.6% | <= 5% |
+| Skills loaded for one prompt | at most 2, never the full set | <= 2 |
+| Tokens loaded per routed prompt | 538.5 on average (golden), against 26,552 for every skill | none |
+
+Startup numbers come from `scripts/measure_startup_tokens.py --ondemand --json` at `eda16c9`,
+routing from `scripts/benchmark_routing.py --set golden --json`; `/context` is Claude Code's own
+estimate, taken at `ff5f9bd`. The on-demand index grows by a few tokens with the length of the
+clone's path. Copilot, Cursor and Antigravity have no measured baseline (before this release each
+could read 0 to 6,184 tokens of AgentKit text, unverified), so no cut is claimed for them. Method,
+misses and raw JSON: [docs/on-demand/EVIDENCE.md](docs/on-demand/EVIDENCE.md).
+
+How it works:
+
+- **Claude Code** gets two hooks in `~/.claude/settings.json` and no skill links. `SessionStart`
+  prints the short gateway text; `UserPromptSubmit` runs `scripts/lib/router.py` on the prompt.
+  A greeting or a quick question loads nothing. A task gets the one or two best-matching skills as
+  `SKILL.md` paths, and the model reads only those.
+- **Copilot, Cursor and Antigravity** have no prompt hook, so each gets one always-on
+  `agentkit-gateway` rule that tells the model to run `router.py need "<task>"` and read only the
+  `SKILL.md` files it names.
+- Each decision is logged to `~/.agentkit/usage.jsonl` with a hash of the prompt, never the prompt
+  itself. The router fails closed: if `skills/manifest.json` does not verify, it loads no skill,
+  never all of them.
+
+Modes and upgrades:
+
+- On demand is the default when the copy can run it: a git clone (or a copy checked with
+  `./install.sh attest`), `python3` on PATH and a `skills/manifest.json` that verifies. Otherwise
+  the install falls back to `--full` and says why. `--with-external` and `--with-boost` need
+  `--full`; an explicit `--ondemand` stops with an error instead of falling back.
+- `./install.sh --full` links every skill and agent as before (`.\install.ps1 -Full` on Windows,
+  `-OnDemand` to switch back). The mode is saved and reused by later runs and by `upgrade`.
+- A clone installed before this release (every skill linked, no saved mode) switches to on demand
+  on its next install or `upgrade`. The installer first backs up global config under
+  `~/.local/state/agentkit/backups/` (`%LOCALAPPDATA%\agentkit` on Windows), repoints Claude Code
+  hooks that ran files inside the removed skill links (for example the `context-budget` hooks) to
+  the same files in the clone, then removes the links it made.
+- The hooks run files from the clone, so run `./install.sh uninstall` before you move or delete
+  it.
 
 ## Skill catalog
 
@@ -347,6 +411,11 @@ tools.
 | GitHub Copilot | `~/.copilot/instructions/` | `--tools=copilot` |
 | Cursor | `~/.cursor/rules/` | `--tools=cursor` |
 | Antigravity | `~/.gemini/config/rules/`, `~/.gemini/antigravity/global_workflows/` | `--tools=antigravity` |
+
+This table is the `--full` layout. The on-demand default links no skills or agents: Claude
+Code gets two hooks in `~/.claude/settings.json`, and each other tool gets a single
+`agentkit-gateway` rule in the folder shown (see
+[How skills load](#how-skills-load-on-demand)).
 
 Combine with commas (`--tools=claude,cursor`). `--copy` for machines without symlink privileges.
 `./install.sh uninstall` removes everything it created and restores backups;

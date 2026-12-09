@@ -17,7 +17,7 @@ blocker.
 | 2 | Router + tier loading | Done, pushed | `e2518b1` (router, hook, usage log, one-preload cap, CI selftest step), `e7b9e44` (threshold calibration); decisions 20–27. See the [Scope 2 record](#scope-2-record) |
 | 3 | Installer + setup guardian | Done, pushed | `2230207` (guardian checks), `6ec2664` (installer `--ondemand`, manifest gate, `attest`, leak migration), `6ddfdcd` (`install.ps1` parity, Windows CI smoke), `fdde5e2` (wheel installer sync), `72edbfd` (smoke ShellCheck fix). See the [Scope 3 record](#scope-3-record) |
 | 4 | Migrate every skill + benchmark | Done, pushed | `33364b3` (Scope 3 merged), `4c317e7` (hooks on install), `2298e60` (G0 measured from a real install), `6ba7222` (golden set and sealed holdout), `e4379eb` (benchmark, gates, short-question promotion), `10d5c65` (46 skills migrated), `ff5f9bd` (CI gates), `5fb4b1a` (evidence pack, `/context` cross-check), `91932b2` (benchmark and router under coverage); decisions 34–43. See the [Scope 4 record](#scope-4-record) |
-| 5 | Docs + release | Not started | The PR opens here and logs every admin action |
+| 5 | Docs + release | In progress, pushed | `f8dfd97` (on-demand default, gateway rules for Copilot, Cursor and Antigravity), `28ff1da` (CI smoke tests), `266d416` (doctor and per-host G0), `eda16c9` (hook repoint on upgrade) and the docs commit; decisions 44–45. The PR logs every admin action. See the [Scope 5 record](#scope-5-record) |
 
 ## Targets
 
@@ -29,8 +29,9 @@ re-measured with the harness, never asserted.
       95.1% cut)
 - [x] Release floor ≤333 tokens (90% cut): 90–94% releases with an honest
       report; below 90% does not release. Met: 139
-- [x] Startup ≤667 tokens (≥80% cut): 139 on `--ondemand`. `--full`, still
-      the default, reads 2,544 (a 23.8% cut); Scope 5 sets the default
+- [x] Startup ≤667 tokens (≥80% cut): 139 on the on-demand install, the
+      default since `f8dfd97` (decision 44). `--full` reads 2,544 (a 23.8%
+      cut)
 - [x] Index ≤~50 tokens per skill, loaded on demand for G2 and above, never
       at startup (decision 2; a full index is 2,300 tokens): each skill's
       index line is at most 47 tokens (mean 40.2; all 46 total 1,872). The
@@ -378,6 +379,61 @@ Gates on `91932b2`:
 | Conventional-commit rules, hand-checked on all 25 branch commits (config-conventional) | Pass after the decision 43 rewrite |
 | CI run 48207906526 (dispatched on `1b06565`, the same tree as `91932b2`) | Pass: lint, workflow lint, the test matrix (Ubuntu, Windows and macOS, Python 3.10–3.13) with the golden benchmark in every cell and the G0 measure on the POSIX cells, packaging, npm audit, gitleaks, CodeQL (Python and JavaScript/TypeScript), prompt-analytics and attest. Branch name, commitlint and dependency review run on pull requests only, so they were skipped |
 
+## Scope 5 record
+
+Commits on `feat/on-demand-skills` after `f17eb1c`:
+
+- `f8dfd97`: on demand becomes the default when the copy can run it, and
+  Copilot, Cursor and Antigravity get one `agentkit-gateway` rule each,
+  rendered by `router.py gateway --out` (decision 44).
+- `28ff1da`: the POSIX and Windows smoke tests cover the gateway rules and
+  the flagless default; the nightly install passes `--full`.
+- `266d416`: `doctor` counts the gateway rules toward the startup budget,
+  and the G0 measure reports each host.
+- `eda16c9`: hook commands that ran files inside removed skill links are
+  repointed into the clone before an upgrade removes the links
+  (decision 45).
+- The docs commit: the README section "How skills load (on demand)" with
+  the measured tables, the Scope 5 part of
+  [EVIDENCE.md](docs/on-demand/EVIDENCE.md) and this record.
+
+Measured at `eda16c9`, with the harness output in
+[startup.json](docs/on-demand/evidence/startup.json) and
+[golden.json](docs/on-demand/evidence/golden.json):
+
+- A flagless `./install.sh` on a git clone installs on demand. G0 per host:
+  Claude Code 139 tokens (a 95.8% cut from 3,338), Copilot 141, Cursor
+  142, Antigravity 142. The three hook-less hosts had no measured baseline
+  ([BASELINE.md](docs/on-demand/BASELINE.md): 0 to 6,184 tokens,
+  unverified), so no cut is claimed for them; each is under the 166-token
+  target.
+- The five greetings take lane G0, load no skill and are logged.
+- The golden set routes as it did at `de4965d` (98.8% of 161). The mean
+  tokens loaded moved from 538.2 to 538.5 because `session-insights`
+  `SKILL.md` grew by 17 tokens. The sealed holdout was not scored again.
+- `router.py --selftest`: 66 checks passed.
+- Upgrade from a full install of `1b4a8d9` (release 0.31.0) in a
+  throwaway HOME, with the `context-budget` and `session-insights` hooks
+  registered from `~/.claude/skills`: global config backed up, three
+  gateway rules installed, four hook commands repointed into the clone and
+  210 stale entries removed. Every hook command named a file that exists
+  and exited 0, before and after the upgrade, and again after a `--full`
+  and `--ondemand` round trip.
+- CI run 48239588713, dispatched on `28ff1da`, passed, Windows smoke
+  included.
+
+Open, reported rather than fixed:
+
+- Copilot, Cursor and Antigravity are not verified to follow the gateway
+  rule in a live session; the rule text and its token cost are measured,
+  and these hosts log no greeting.
+- The `/context` cross-check was taken at `ff5f9bd`; a new one needs the
+  owner's CLI sign-in.
+- A copy that is not a git clone (npm, PyPI, a zip) installs `--full`
+  unless it is checked with `./install.sh attest`.
+- The hooks run files from the clone, so moving or deleting the clone
+  without `./install.sh uninstall` breaks them.
+
 ## Review panel
 
 An eight-persona review panel (AI platform, developer experience, security,
@@ -442,6 +498,19 @@ Scope 4, under the same delegation. No admin-only action was needed:
 - CI was dispatched by hand on `feat/on-demand-skills` (run 48207906526 on
   `1b06565`, the same tree as `91932b2`). Pushing, force-pushing a feature
   branch and dispatching need write access, not admin.
+
+Scope 5, under the same delegation:
+
+- `ci.yml` (`28ff1da`): the Windows smoke runs `install.ps1 -Full -Tools`,
+  checks that `-OnDemand` writes the three gateway rules and that `-Full`
+  and `-Uninstall` remove them, and checks that a flagless run picks on
+  demand; `tests/smoke_install.sh` does the same on POSIX. It adds no job,
+  permission, secret or action; zizmor is clean.
+- `nightly.yml` (`28ff1da`): the nightly install passes `--full`, so it
+  keeps covering every linked skill now that on demand is the default.
+- CI was dispatched by hand on `feat/on-demand-skills` (run 48239588713 on
+  `28ff1da`). No force-push was needed in Scope 5. The pull request, its
+  merge and the release are logged in the pull request body.
 
 ## Decisions
 
@@ -653,7 +722,8 @@ Decisions 28–33 were made in Scope 3 under the same delegation.
     (`on_demand: false`), with no agents and no Antigravity workflows. It
     copies the verified manifest to `index.json` and writes a `home` file
     holding the checkout path for the router. It makes no network call and
-    refuses `--with-external` and `--with-boost`.
+    refuses `--with-external` and `--with-boost`. Superseded in Scope 5 by
+    decision 44: on demand is now the default when the copy can run it.
 29. **Manifest gate.** In a git checkout the installer runs the
     `--verify-manifest` checks through `python3 -I`. Elsewhere,
     `attested.sha256` must match the manifest's sha256. Only `attest` writes
@@ -738,3 +808,31 @@ Decisions 34 onward were made in Scope 4 under the same delegation.
     `10d5c65`, `de4965d` → `ff5f9bd`, `39d3f10` → `5fb4b1a` and `1b06565` →
     `91932b2`. The evidence JSON files keep `de4965d`, the hash they were
     measured at.
+
+Decisions 44 onward were made in Scope 5 under the same delegation.
+
+44. **Default and gateway rules.** With no flag and no saved mode,
+    `install.sh` and `install.ps1` pick on demand when the copy can run it:
+    a git clone or an attested copy, Python, a manifest that verifies, and
+    no `--with-external` or `--with-boost`. Otherwise they fall back to
+    `--full` with a warning that says why; an explicit `--ondemand` still
+    exits 1. Copilot, Cursor and Antigravity have no prompt hook, so on
+    demand writes one always-on `agentkit-gateway` rule per host, rendered
+    by `router.py gateway --out`. It tells the model to run
+    `router.py need "<task>"` and read at most the two `SKILL.md` files it
+    names. Uninstall and mode switches treat the rule as AgentKit's only
+    when it matches a fresh render. `doctor` counts the rule toward the
+    startup budget, and the G0 measure reports each host. This supersedes
+    the opt-in default of decision 28.
+45. **Hook paths on upgrade.** A full install linked skills into
+    `~/.claude/skills`, and the README registered the `context-budget`
+    hooks from there. The on-demand upgrade removed those links, so the
+    hooks exited 2 and `UserPromptSubmit` blocked every prompt.
+    `router.py hooks repoint SETTINGS OLD NEW` rewrites hook and
+    `statusLine` commands that run a file under OLD (or its `~` and `$HOME`
+    forms) to NEW, with a backup; it refuses relative paths and quote
+    conflicts. Both installers repoint before they remove a stale link, and
+    keep the link with a warning if the repoint fails. The `context-budget`
+    and `session-insights` hook installers write real paths, and Windows
+    path comparison ignores case. The `session-insights` cron example no
+    longer assumes `~/.claude/skills`.

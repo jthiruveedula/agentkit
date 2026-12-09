@@ -1,5 +1,5 @@
 {
-  "rev": "de4965d",
+  "rev": "eda16c9",
   "method": "chars // 4, AgentKit-injected text only",
   "counts": {
     "skills": 46,
@@ -61,7 +61,7 @@
       "name": "context-budget",
       "listing_tokens": 42,
       "body_tokens": 475,
-      "tier2_bytes": 12566
+      "tier2_bytes": 12659
     },
     {
       "name": "context-compressor",
@@ -288,14 +288,14 @@
     {
       "name": "session-insights",
       "listing_tokens": 47,
-      "body_tokens": 1083,
-      "tier2_bytes": 46692
+      "body_tokens": 1100,
+      "tier2_bytes": 46785
     },
     {
       "name": "setup-guardian",
       "listing_tokens": 43,
       "body_tokens": 1202,
-      "tier2_bytes": 43517
+      "tier2_bytes": 44782
     },
     {
       "name": "skill-forge",
@@ -437,7 +437,8 @@
     }
   ],
   "ondemand": {
-    "install": "install.sh --ondemand --tools=claude into a throwaway HOME",
+    "install": "install.sh with no flags into a throwaway HOME",
+    "mode": "ondemand",
     "hooks": {
       "SessionStart": 1,
       "UserPromptSubmit": 1
@@ -458,6 +459,32 @@
     "floor_tokens": 333,
     "meets_target": true,
     "meets_floor": true,
+    "hosts": {
+      "copilot": {
+        "files": 1,
+        "gateway_chars": 566,
+        "rule_chars": 0,
+        "g0_tokens": 141,
+        "meets_target": true,
+        "meets_floor": true
+      },
+      "cursor": {
+        "files": 1,
+        "gateway_chars": 570,
+        "rule_chars": 0,
+        "g0_tokens": 142,
+        "meets_target": true,
+        "meets_floor": true
+      },
+      "antigravity": {
+        "files": 1,
+        "gateway_chars": 571,
+        "rule_chars": 0,
+        "g0_tokens": 142,
+        "meets_target": true,
+        "meets_floor": true
+      }
+    },
     "greetings": [
       {
         "prompt": "hi",

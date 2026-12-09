@@ -104,9 +104,9 @@
   "set": "golden",
   "tokens": {
     "baseline_startup": 3338,
-    "full_set": 26535,
+    "full_set": 26552,
     "gateway": 138,
     "max_loaded": 2182,
-    "mean_loaded": 538.2
+    "mean_loaded": 538.5
   }
 }
