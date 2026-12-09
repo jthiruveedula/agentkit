@@ -151,7 +151,11 @@ def summarize(results, entries, gates, name):
             "got": got[measured],
             "pass": test(got[measured], want),
         }
-    checks["deterministic"] = {"want": 0, "got": got["unstable"], "pass": not got["unstable"]}
+    checks["deterministic"] = {
+        "want": 0,
+        "got": got["unstable"],
+        "pass": not got["unstable"],
+    }
     return {
         "set": name,
         "prompts": n,
@@ -186,11 +190,19 @@ def report(summary, results, sealed):
         )
     )
     for kind, k in summary["by_kind"].items():
-        out.append("  %-8s %3d/%-3d %.1f%%" % (kind, k["ok"], k["n"], 100 * k["accuracy"]))
+        out.append(
+            "  %-8s %3d/%-3d %.1f%%" % (kind, k["ok"], k["n"], 100 * k["accuracy"])
+        )
     out.append(
         "  tokens: gateway %d, loaded per task mean %s max %d, full skill set %d,"
         " old startup catalog %d"
-        % (t["gateway"], t["mean_loaded"], t["max_loaded"], t["full_set"], t["baseline_startup"])
+        % (
+            t["gateway"],
+            t["mean_loaded"],
+            t["max_loaded"],
+            t["full_set"],
+            t["baseline_startup"],
+        )
     )
     for r in results:
         if r["ok"]:
@@ -200,10 +212,21 @@ def report(summary, results, sealed):
         else:
             out.append(
                 "  miss %s [%s] want %s got %s (%s, %s): %s"
-                % (r["id"], r["kind"], r["expect"], r["got"], r["lane"], r["reason"], r["prompt"])
+                % (
+                    r["id"],
+                    r["kind"],
+                    r["expect"],
+                    r["got"],
+                    r["lane"],
+                    r["reason"],
+                    r["prompt"],
+                )
             )
     for key, c in summary["gates"].items():
-        out.append("  gate %-24s want %-8s got %-8s %s" % (key, _fmt(c["want"]), _fmt(c["got"]), "pass" if c["pass"] else "FAIL"))
+        out.append(
+            "  gate %-24s want %-8s got %-8s %s"
+            % (key, _fmt(c["want"]), _fmt(c["got"]), "pass" if c["pass"] else "FAIL")
+        )
     out.append("RESULT: %s" % ("pass" if summary["pass"] else "FAIL"))
     return "\n".join(out)
 
@@ -229,7 +252,9 @@ def main(argv=None):
             except OSError as exc:
                 raise InputError("cannot read %s: %s" % (path, exc))
             if digest != gates.get("holdout_sha256"):
-                raise InputError("holdout sha256 %s does not match gates.yaml; refused" % digest)
+                raise InputError(
+                    "holdout sha256 %s does not match gates.yaml; refused" % digest
+                )
         rows = load_rows(path)
         try:
             entries = manifest.load(root)
