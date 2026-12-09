@@ -290,6 +290,16 @@ def test_expected_install_dests_shape(tmp_path, monkeypatch):
     assert doctor.check_global_config(repo).status == "pass"
     ok = doctor.check_startup_budget(repo)
     assert ok.status == "pass" and "claude=" in ok.message
+    # A registered on-demand gateway hook is always-on Claude text too.
+    hook = 'python3 "%s" gateway' % (repo / "scripts" / "lib" / "router.py")
+    handler = {"type": "command", "command": hook}
+    settings.write_text(json.dumps({"hooks": {"SessionStart": [{"hooks": [handler]}]}}))
+    claude_tokens = [
+        int(r.message.split("claude=")[1].split(",")[0])
+        for r in (ok, doctor.check_startup_budget(repo))
+    ]
+    assert claude_tokens[1] - claude_tokens[0] > 100
+    settings.unlink()
     monkeypatch.setattr(doctor, "STARTUP_BUDGET_TOKENS", 10)
     over = doctor.check_startup_budget(repo, fix=True)
     assert over.status == "warn" and "over budget: claude" in over.message

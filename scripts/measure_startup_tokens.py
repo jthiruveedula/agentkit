@@ -2,18 +2,34 @@
 """Measure AgentKit's startup token cost per host from the repo's own files.
 
 Scope 0 baseline harness for docs/on-demand/BASELINE.md. Stdlib only: no
-network, no API key, no subprocess. Character counts are exact; tokens are
-estimated as chars // 4, the heuristic skills/token-saver/scripts/estimate.py
-uses. Only text AgentKit itself puts in front of the model is counted: each
-host's own system prompt, tool schemas and listing headers are excluded.
-Counts come from skills/*/SKILL.md and dist/, never from a hard-coded number.
+network, no API key. Character counts are exact; tokens are estimated as
+chars // 4, the heuristic skills/token-saver/scripts/estimate.py uses. Only
+text AgentKit itself puts in front of the model is counted: each host's own
+system prompt, tool schemas and listing headers are excluded. Counts come
+from skills/*/SKILL.md and dist/, never from a hard-coded number.
 
-    python3 scripts/measure_startup_tokens.py [--json] [--rev LABEL]
+The default report reads files only. --ondemand measures a real install:
+it runs install.sh --ondemand --tools=claude into a throwaway HOME, counts
+what that install puts in front of the model at session start (linked skill
+and agent listings plus the output of the registered SessionStart hooks),
+then pipes each prompt in GREETINGS through the registered UserPromptSubmit
+hooks and reads the usage log they write. It exits 1 unless the gateway is
+registered, G0 is within the 90% floor of the baseline in
+docs/on-demand/baseline.json, and every greeting loads no skill and is
+logged exactly once.
+
+    python3 scripts/measure_startup_tokens.py [--json] [--rev LABEL] [--ondemand]
 """
 
 import argparse
+import hashlib
 import json
+import os
+import re
+import shutil
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -24,6 +40,10 @@ DIST = ROOT / "dist"
 CHARS_PER_TOKEN = 4  # same heuristic as skills/token-saver/scripts/estimate.py
 LISTING_CAP = 1536  # Claude Code truncates each listed skill description here
 INDEX_TARGET = 50  # brief target: index tokens per skill
+BASELINE = ROOT / "docs" / "on-demand" / "baseline.json"
+# Release-blocking G0 set: each must load zero skills and be logged.
+GREETINGS = ("hi", "hello", "thanks", "good morning", "ok")
+GATEWAY_CMD_RE = re.compile(r'"([^"]*router\.py)"\s+gateway\s*$')
 
 
 def tok(chars):
@@ -64,10 +84,138 @@ def preload(path, body_tokens):
     return {"skills": names, "tokens": sum(body_tokens[n] for n in names)}
 
 
+def hook_commands(settings):
+    """{event: [command, ...]} for each command hook in a Claude settings.json."""
+    try:
+        hooks = json.loads(Path(settings).read_text(encoding="utf-8")).get("hooks")
+    except (OSError, ValueError, AttributeError):
+        return {}
+    out = {}
+    for event, groups in hooks.items() if isinstance(hooks, dict) else ():
+        for group in groups if isinstance(groups, list) else ():
+            handlers = group.get("hooks") if isinstance(group, dict) else None
+            for h in handlers if isinstance(handlers, list) else ():
+                if isinstance(h, dict) and h.get("type") == "command":
+                    out.setdefault(event, []).append(str(h.get("command", "")))
+    return out
+
+
+def gateway_chars(settings):
+    """Chars the registered AgentKit SessionStart gateway prints; 0 if none.
+
+    Static: rebuilds the text from router.GATEWAY and the registered router
+    path rather than running the hook, so report-only callers run nothing.
+    """
+    import router  # scripts/lib is on sys.path (top of this file)
+
+    total = 0
+    for command in hook_commands(settings).get("SessionStart", []):
+        m = GATEWAY_CMD_RE.search(command)
+        if m and router.OURS_RE.search(command):
+            total += len(router.GATEWAY.replace("{router}", m.group(1))) + 1
+    return total
+
+
+def run_hook(command, env, stdin=""):
+    """Run one registered hook command through a shell, as Claude Code does."""
+    return subprocess.run(
+        ["sh", "-c", command],
+        input=stdin,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=True,
+    ).stdout
+
+
+def ondemand_report(baseline_g0):
+    """Install --ondemand into a throwaway HOME; measure G0 and greetings."""
+    tmp = Path(tempfile.mkdtemp(prefix="agentkit-g0-"))
+    try:
+        env = dict(os.environ)
+        for key in [k for k in env if k.startswith("AGENTKIT_")]:
+            del env[key]  # the hooks must log to the throwaway HOME
+        claude = tmp / ".claude"
+        env.update(
+            HOME=str(tmp),
+            XDG_STATE_HOME=str(tmp / ".local" / "state"),
+            CLAUDE_HOME=str(claude),
+            COPILOT_HOME=str(tmp / ".copilot"),
+            CURSOR_HOME=str(tmp / ".cursor"),
+            ANTIGRAVITY_HOME=str(tmp / ".gemini"),
+        )
+        subprocess.run(
+            ["bash", str(ROOT / "install.sh"), "--ondemand", "--tools=claude"],
+            cwd=str(ROOT),
+            env=env,
+            check=True,
+            stdout=subprocess.DEVNULL,
+        )
+        hooks = hook_commands(claude / "settings.json")
+        listed = sorted(claude.glob("skills/*/SKILL.md"))
+        agents = sorted(claude.glob("agents/*.md"))
+        gateway = "".join(run_hook(c, env) for c in hooks.get("SessionStart", []))
+        chars = {
+            "gateway": len(gateway),
+            "skill_listing": sum(entry(p) for p in listed),
+            "agent_listing": sum(entry(p, with_tools=True) for p in agents),
+        }
+        g0 = tok(sum(chars.values()))
+        greetings = []
+        for prompt in GREETINGS:
+            payload = json.dumps(
+                {"hook_event_name": "UserPromptSubmit", "prompt": prompt}
+            )
+            out = "".join(
+                run_hook(c, env, payload) for c in hooks.get("UserPromptSubmit", [])
+            )
+            greetings.append({"prompt": prompt, "stdout_chars": len(out)})
+        log = tmp / ".agentkit" / "usage.jsonl"
+        lines = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
+        records = [json.loads(line) for line in lines if line.strip()]
+        by_sha = {r.get("task_sha256"): r for r in records}
+        for g in greetings:
+            r = by_sha.get(hashlib.sha256(g["prompt"].encode("utf-8")).hexdigest(), {})
+            g.update(via=r.get("via"), lane=r.get("lane"), skills=r.get("skills"))
+            g["ok"] = g["stdout_chars"] == 0 and (
+                r.get("via"),
+                r.get("lane"),
+                r.get("skills"),
+            ) == ("hook", "G0", [])
+        target, floor = baseline_g0 * 5 // 100, baseline_g0 * 10 // 100
+        return {
+            "install": "install.sh --ondemand --tools=claude into a throwaway HOME",
+            "hooks": {e: len(c) for e, c in sorted(hooks.items())},
+            "linked": {"skills": len(listed), "agents": len(agents)},
+            "chars": chars,
+            "g0_tokens": g0,
+            "baseline_g0_tokens": baseline_g0,
+            "cut_pct": round(100.0 * (baseline_g0 - g0) / baseline_g0, 1),
+            "target_tokens": target,
+            "floor_tokens": floor,
+            "meets_target": g0 <= target,
+            "meets_floor": g0 <= floor,
+            "greetings": greetings,
+            "greeting_log_lines": len(records),
+            "pass": chars["gateway"] > 0
+            and g0 <= floor
+            and all(g["ok"] for g in greetings)
+            and len(records) == len(GREETINGS),
+        }
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--json", action="store_true", help="print the full JSON report")
     ap.add_argument("--rev", default="worktree", help="label of the measured revision")
+    ap.add_argument(
+        "--ondemand",
+        action="store_true",
+        help="also install --ondemand into a throwaway HOME and measure G0 there",
+    )
     args = ap.parse_args(argv)
 
     names = sorted(p.parent.name for p in (ROOT / "skills").glob("*/SKILL.md"))
@@ -147,9 +295,13 @@ def main(argv=None):
             for p in agents
         ],
     }
+    if args.ondemand:
+        base = json.loads(BASELINE.read_text(encoding="utf-8"))["targets"]
+        report["ondemand"] = ondemand_report(base["g0_tokens_today"])
+    status = 0 if report.get("ondemand", {"pass": True})["pass"] else 1
     if args.json:
         print(json.dumps(report, indent=2))
-        return 0
+        return status
     c, t = report["counts"], report["targets"]
     print("AgentKit startup tokens @ %s (%s)" % (args.rev, report["method"]))
     print(
@@ -168,7 +320,37 @@ def main(argv=None):
         "subagent spawn preloads skill bodies: %d of %d agents, max %d tokens"
         % (sum(x > 0 for x in pre), len(pre), max(pre + [0]))
     )
-    return 0
+    od = report.get("ondemand")
+    if od:
+        print(
+            "on-demand G0 %d tokens (gateway %d chars, %d skills and %d agents "
+            "listed) vs baseline %d: %.1f%% cut; 95%% target <= %d %s; "
+            "90%% floor <= %d %s"
+            % (
+                od["g0_tokens"],
+                od["chars"]["gateway"],
+                od["linked"]["skills"],
+                od["linked"]["agents"],
+                od["baseline_g0_tokens"],
+                od["cut_pct"],
+                od["target_tokens"],
+                "met" if od["meets_target"] else "MISSED",
+                od["floor_tokens"],
+                "met" if od["meets_floor"] else "MISSED",
+            )
+        )
+        bad = [g["prompt"] for g in od["greetings"] if not g["ok"]]
+        print(
+            "greetings: %d/%d load 0 skills and log G0; %d log lines for %d prompts%s"
+            % (
+                len(GREETINGS) - len(bad),
+                len(GREETINGS),
+                od["greeting_log_lines"],
+                len(GREETINGS),
+                "; FAILED: " + ", ".join(bad) if bad else "",
+            )
+        )
+    return status
 
 
 if __name__ == "__main__":

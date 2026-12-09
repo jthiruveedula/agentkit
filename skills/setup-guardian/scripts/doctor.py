@@ -946,7 +946,11 @@ def check_startup_budget(repo: Path, fix: bool = False) -> CheckResult:
     if mod is None:
         return CheckResult(name, "pass", "measure_startup_tokens.py not found; skipped")
     home = Path.home()
-    dests = expected_install_dests(repo, home, platform.system(), dict(os.environ))
+    env = dict(os.environ)
+    dests = expected_install_dests(repo, home, platform.system(), env)
+    # The on-demand SessionStart gateway is always-on text too (Claude only).
+    gateway = getattr(mod, "gateway_chars", None)
+    settings = tool_bases(home, platform.system(), env)["claude"] / "settings.json"
     parts: list[str] = []
     over: list[str] = []
     for tool in ALL_TOOLS:
@@ -960,6 +964,8 @@ def check_startup_budget(repo: Path, fix: bool = False) -> CheckResult:
                 chars += mod.entry(dest, with_tools=True)
             else:
                 chars += mod.entry(dest)
+        if tool == "claude" and gateway is not None:
+            chars += gateway(settings)
         tokens = mod.tok(chars)
         parts.append("%s=%d" % (tool, tokens))
         if tokens > STARTUP_BUDGET_TOKENS:
