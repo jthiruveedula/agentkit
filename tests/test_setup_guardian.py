@@ -260,10 +260,11 @@ def test_expected_install_dests_shape(tmp_path, monkeypatch):
     assert doctor.read_mode(state) == "full"
     (state / "mode").write_text("ondemand\n")
     assert doctor.read_mode(state) == "ondemand"
-    assert counts() == {"claude": 1, "copilot": 2, "cursor": 1, "antigravity": 1}
+    # On-demand adds one gateway rule per hook-less host (router.py as src).
+    assert counts() == {"claude": 1, "copilot": 3, "cursor": 2, "antigravity": 2}
     (repo / "skills" / "manifest.json").write_text("{not json")
     assert doctor.tier0_names(repo) == set()
-    assert counts() == {"claude": 0, "copilot": 0, "cursor": 0, "antigravity": 0}
+    assert counts() == {"claude": 0, "copilot": 1, "cursor": 1, "antigravity": 1}
     (state / "mode").unlink()
 
     # Plugin enabled drops every Claude dest; other keys/values do not count.

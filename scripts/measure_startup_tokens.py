@@ -9,12 +9,16 @@ system prompt, tool schemas and listing headers are excluded. Counts come
 from skills/*/SKILL.md and dist/, never from a hard-coded number.
 
 The default report reads files only. --ondemand measures a real install:
-it runs install.sh --ondemand --tools=claude into a throwaway HOME, counts
-what that install puts in front of the model at session start (linked skill
-and agent listings plus the output of the registered SessionStart hooks),
-then pipes each prompt in GREETINGS through the registered UserPromptSubmit
-hooks and reads the usage log they write. It exits 1 unless the gateway is
-registered, G0 is within the 90% floor of the baseline in
+it runs install.sh with no flags (the default: every host, mode not chosen)
+into a throwaway HOME and reads back the mode it recorded. It counts what
+that install puts in front of the model at session start: for Claude Code
+the linked skill and agent listings plus the output of the registered
+SessionStart hooks; for Copilot, Cursor and Antigravity, which have no
+prompt hooks, the full text of the always-on gateway rule plus a listing
+line for any other installed rule. It then pipes each prompt in GREETINGS
+through the registered UserPromptSubmit hooks and reads the usage log they
+write. It exits 1 unless the recorded mode is on-demand, every host has its
+gateway, each host's G0 is within the 90% floor of the baseline in
 docs/on-demand/baseline.json, and every greeting loads no skill and is
 logged exactly once.
 
@@ -44,6 +48,17 @@ BASELINE = ROOT / "docs" / "on-demand" / "baseline.json"
 # Release-blocking G0 set: each must load zero skills and be logged.
 GREETINGS = ("hi", "hello", "thanks", "good morning", "ok")
 GATEWAY_CMD_RE = re.compile(r'"([^"]*router\.py)"\s+gateway\s*$')
+# Always-on rule files per hook-less host, relative to HOME. The gateway rule
+# is in context in full; any other rule counts as its listing line.
+GATEWAY_RULE = "agentkit-gateway"
+HOST_RULES = {
+    "copilot": (".copilot/instructions/*.instructions.md",),
+    "cursor": (".cursor/rules/*.mdc",),
+    "antigravity": (
+        ".gemini/config/rules/*.md",
+        ".gemini/antigravity/global_workflows/*.md",
+    ),
+}
 
 
 def tok(chars):
@@ -129,8 +144,28 @@ def run_hook(command, env, stdin=""):
     ).stdout
 
 
+def rule_hosts(home, target, floor):
+    """G0 per hook-less host: the gateway rule in full plus other rule listings."""
+    out = {}
+    for host, patterns in HOST_RULES.items():
+        paths = sorted(p for pat in patterns for p in home.glob(pat))
+        gateway = [p for p in paths if p.name.startswith(GATEWAY_RULE)]
+        gateway_chars = sum(len(p.read_text(encoding="utf-8")) for p in gateway)
+        rule_chars = sum(entry(p) for p in paths if p not in gateway)
+        g0 = tok(gateway_chars + rule_chars)
+        out[host] = {
+            "files": len(paths),
+            "gateway_chars": gateway_chars,
+            "rule_chars": rule_chars,
+            "g0_tokens": g0,
+            "meets_target": g0 <= target,
+            "meets_floor": g0 <= floor,
+        }
+    return out
+
+
 def ondemand_report(baseline_g0):
-    """Install --ondemand into a throwaway HOME; measure G0 and greetings."""
+    """Install with no flags into a throwaway HOME; measure G0 and greetings."""
     tmp = Path(tempfile.mkdtemp(prefix="agentkit-g0-"))
     try:
         env = dict(os.environ)
@@ -146,12 +181,18 @@ def ondemand_report(baseline_g0):
             ANTIGRAVITY_HOME=str(tmp / ".gemini"),
         )
         subprocess.run(
-            ["bash", str(ROOT / "install.sh"), "--ondemand", "--tools=claude"],
+            ["bash", str(ROOT / "install.sh")],
             cwd=str(ROOT),
             env=env,
             check=True,
             stdout=subprocess.DEVNULL,
         )
+        mode_file = tmp / ".local" / "state" / "agentkit" / "mode"
+        mode = (
+            mode_file.read_text(encoding="utf-8").strip() if mode_file.exists() else ""
+        )
+        target, floor = baseline_g0 * 5 // 100, baseline_g0 * 10 // 100
+        hosts_g0 = rule_hosts(tmp, target, floor)
         hooks = hook_commands(claude / "settings.json")
         listed = sorted(claude.glob("skills/*/SKILL.md"))
         agents = sorted(claude.glob("agents/*.md"))
@@ -183,9 +224,9 @@ def ondemand_report(baseline_g0):
                 r.get("lane"),
                 r.get("skills"),
             ) == ("hook", "G0", [])
-        target, floor = baseline_g0 * 5 // 100, baseline_g0 * 10 // 100
         return {
-            "install": "install.sh --ondemand --tools=claude into a throwaway HOME",
+            "install": "install.sh with no flags into a throwaway HOME",
+            "mode": mode,
             "hooks": {e: len(c) for e, c in sorted(hooks.items())},
             "linked": {"skills": len(listed), "agents": len(agents)},
             "chars": chars,
@@ -196,10 +237,15 @@ def ondemand_report(baseline_g0):
             "floor_tokens": floor,
             "meets_target": g0 <= target,
             "meets_floor": g0 <= floor,
+            "hosts": hosts_g0,
             "greetings": greetings,
             "greeting_log_lines": len(records),
-            "pass": chars["gateway"] > 0
+            "pass": mode == "ondemand"
+            and chars["gateway"] > 0
             and g0 <= floor
+            and all(
+                h["gateway_chars"] > 0 and h["meets_floor"] for h in hosts_g0.values()
+            )
             and all(g["ok"] for g in greetings)
             and len(records) == len(GREETINGS),
         }
@@ -214,7 +260,7 @@ def main(argv=None):
     ap.add_argument(
         "--ondemand",
         action="store_true",
-        help="also install --ondemand into a throwaway HOME and measure G0 there",
+        help="also run a default install into a throwaway HOME and measure G0 there",
     )
     args = ap.parse_args(argv)
 
@@ -337,6 +383,17 @@ def main(argv=None):
                 "met" if od["meets_target"] else "MISSED",
                 od["floor_tokens"],
                 "met" if od["meets_floor"] else "MISSED",
+            )
+        )
+        print(
+            "default install mode %s; gateway rule G0: %s"
+            % (
+                od["mode"] or "unrecorded",
+                ", ".join(
+                    "%s %d tokens%s"
+                    % (h, v["g0_tokens"], "" if v["meets_floor"] else " (OVER FLOOR)")
+                    for h, v in od["hosts"].items()
+                ),
             )
         )
         bad = [g["prompt"] for g in od["greetings"] if not g["ok"]]

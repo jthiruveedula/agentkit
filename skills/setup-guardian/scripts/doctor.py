@@ -59,6 +59,8 @@ HEX_RE = re.compile(r"[0-9a-fA-F]{1,64}\Z")
 ENV_NONE_RE = re.compile(r"\benv\s*=\s*None\b")
 ENV_DICT_RE = re.compile(r"\benv\s*=\s*\{")
 ENV_ANY_RE = re.compile(r"\benv\s*=")
+# On-demand installs write this always-on rule for hosts without prompt hooks.
+GATEWAY_RULE = "agentkit-gateway"
 
 KNOWN_BAD_SHAS: dict[str, str] = {
     "249970729cb0ef3589644e2896644e5dc5ba9c38": (
@@ -415,11 +417,23 @@ def expected_install_dests(
                 (root / "antigravity" / "global_workflows" / f.name, f)
             )
 
+    if not full:  # one rendered gateway rule per hook-less host (decision 44)
+        router = repo / "scripts" / "lib" / "router.py"
+        rules = (
+            ("copilot", instr / (GATEWAY_RULE + ".instructions.md")),
+            ("cursor", bases["cursor"] / "rules" / (GATEWAY_RULE + ".mdc")),
+            ("antigravity", root / "config" / "rules" / (GATEWAY_RULE + ".md")),
+        )
+        for tool, dest in rules:
+            out[tool].append((dest, router))
+
     return out
 
 
 def classify_dest(dest: Path, src: Path) -> str:
     """'missing' | 'dangling' | 'elsewhere' | 'copy' | 'ok' for an install dest."""
+    if dest.name.startswith(GATEWAY_RULE):
+        return classify_gateway(dest)
     if dest.is_symlink():
         if not dest.exists():
             return "dangling"
@@ -431,6 +445,20 @@ def classify_dest(dest: Path, src: Path) -> str:
     if dest.exists():
         return "copy"
     return "missing"
+
+
+def classify_gateway(dest: Path) -> str:
+    """A gateway rule is a rendered copy, not a link: 'ok' while it runs router.py."""
+    if not dest.exists():
+        return "dangling" if dest.is_symlink() else "missing"
+    return "ok" if "router.py" in read_text(dest) else "elsewhere"
+
+
+def read_text(path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return ""
 
 
 def fix_readme_count(repo: Path, n: int) -> bool:
@@ -948,7 +976,8 @@ def check_startup_budget(repo: Path, fix: bool = False) -> CheckResult:
     home = Path.home()
     env = dict(os.environ)
     dests = expected_install_dests(repo, home, platform.system(), env)
-    # The on-demand SessionStart gateway is always-on text too (Claude only).
+    # On-demand gateway text is always-on: Claude's SessionStart hook output,
+    # and each other host's rendered gateway rule file in full.
     gateway = getattr(mod, "gateway_chars", None)
     settings = tool_bases(home, platform.system(), env)["claude"] / "settings.json"
     parts: list[str] = []
@@ -958,7 +987,9 @@ def check_startup_budget(repo: Path, fix: bool = False) -> CheckResult:
         for dest, src in dests[tool]:
             if src.name.startswith("_") or not dest.exists():
                 continue
-            if tool == "claude" and src.is_dir():
+            if dest.name.startswith(GATEWAY_RULE):
+                chars += len(read_text(dest))
+            elif tool == "claude" and src.is_dir():
                 chars += mod.entry(dest / "SKILL.md")
             elif tool == "claude":
                 chars += mod.entry(dest, with_tools=True)
