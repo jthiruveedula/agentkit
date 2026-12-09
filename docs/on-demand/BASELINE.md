@@ -70,9 +70,11 @@ This is the gate metric ([decision 1](../../BUILD-CHECKLIST.md#decisions)).
 - Only text AgentKit itself puts in front of the model is counted. Each
   host's own system prompt, tool schemas and listing headers are excluded.
 - Character counts are exact. Tokens are estimated as chars // 4, the
-  heuristic `skills/token-saver/scripts/estimate.py` uses. The estimate is
-  uncalibrated, so ratios between numbers are more reliable than the
-  absolute values. Calibration against `/context` is planned for Scope 4.
+  heuristic `skills/token-saver/scripts/estimate.py` uses. Ratios between
+  numbers are more reliable than the absolute values. Claude Code's
+  `/context` estimate runs about 1.25 times higher on listings and 1.5 times
+  higher on the on-demand SessionStart text; the cut holds under both
+  ([cross-check](EVIDENCE.md#context-cross-check)).
 - A listing entry is modelled as `- name: description`, with the description
   cut at Claude Code's 1,536-character cap. No AgentKit entry comes near the
   cap (the longest is 79 tokens). Subagent entries add `(Tools: ...)`.
@@ -246,7 +248,8 @@ as a separate bug ([decision 6](../../BUILD-CHECKLIST.md#decisions)).
 
 ## Calibration gaps
 
-- chars // 4 is uncalibrated; calibrate against `/context` in Scope 4.
+- chars // 4 is checked against `/context` estimates only. Live API token
+  counts were not taken: the CLI's OAuth session had expired.
 - Host wrappers (system prompt, tool schemas, listing headers) are excluded.
 - Listing-budget truncation and its unit are not verified live.
 - Non-Claude load paths are unverified, so their low estimate is 0.

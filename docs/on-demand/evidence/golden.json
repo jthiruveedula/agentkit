@@ -1,0 +1,112 @@
+{
+  "by_kind": {
+    "greeting": {
+      "accuracy": 1.0,
+      "n": 5,
+      "ok": 5
+    },
+    "multi": {
+      "accuracy": 0.6666666666666666,
+      "n": 6,
+      "ok": 4
+    },
+    "none": {
+      "accuracy": 1.0,
+      "n": 12,
+      "ok": 12
+    },
+    "single": {
+      "accuracy": 1.0,
+      "n": 138,
+      "ok": 138
+    }
+  },
+  "gates": {
+    "deterministic": {
+      "got": 0,
+      "pass": true,
+      "want": 0
+    },
+    "golden_min_accuracy": {
+      "got": 0.9875776397515528,
+      "pass": true,
+      "want": 0.95
+    },
+    "greeting_g0_rate": {
+      "got": 1.0,
+      "pass": true,
+      "want": 1.0
+    },
+    "max_false_load_rate": {
+      "got": 0.0,
+      "pass": true,
+      "want": 0.05
+    },
+    "max_full_set_loads": {
+      "got": 0,
+      "pass": true,
+      "want": 0.0
+    },
+    "max_skills_per_task": {
+      "got": 2,
+      "pass": true,
+      "want": 2.0
+    }
+  },
+  "measured": {
+    "accuracy": 0.9875776397515528,
+    "false_load_rate": 0.0,
+    "full_set_loads": 0,
+    "greeting_g0_rate": 1.0,
+    "max_skills": 2,
+    "unstable": 0
+  },
+  "misses": [
+    {
+      "expect": [
+        "data-quality-standards",
+        "pipeline-scaffold"
+      ],
+      "false_load": false,
+      "got": [
+        "data-quality-standards"
+      ],
+      "id": "g151",
+      "kind": "multi",
+      "lane": "G2",
+      "ok": false,
+      "prompt": "scaffold a dbt model for daily revenue and add schema, freshness and PII checks to it",
+      "reason": "match",
+      "stable": true,
+      "tokens": 442
+    },
+    {
+      "expect": [
+        "ext-archify",
+        "ext-seo"
+      ],
+      "false_load": false,
+      "got": [
+        "ext-archify"
+      ],
+      "id": "g154",
+      "kind": "multi",
+      "lane": "G2",
+      "ok": false,
+      "prompt": "draw an architecture diagram of this repo and run an SEO audit on its public site",
+      "reason": "match",
+      "stable": true,
+      "tokens": 883
+    }
+  ],
+  "pass": true,
+  "prompts": 161,
+  "set": "golden",
+  "tokens": {
+    "baseline_startup": 3338,
+    "full_set": 26535,
+    "gateway": 138,
+    "max_loaded": 2182,
+    "mean_loaded": 538.2
+  }
+}

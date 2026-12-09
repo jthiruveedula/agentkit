@@ -1,0 +1,78 @@
+{
+  "by_kind": {
+    "greeting": {
+      "accuracy": 1.0,
+      "n": 4,
+      "ok": 4
+    },
+    "multi": {
+      "accuracy": 0.75,
+      "n": 4,
+      "ok": 3
+    },
+    "none": {
+      "accuracy": 0.875,
+      "n": 8,
+      "ok": 7
+    },
+    "single": {
+      "accuracy": 1.0,
+      "n": 46,
+      "ok": 46
+    }
+  },
+  "gates": {
+    "deterministic": {
+      "got": 0,
+      "pass": true,
+      "want": 0
+    },
+    "greeting_g0_rate": {
+      "got": 1.0,
+      "pass": true,
+      "want": 1.0
+    },
+    "holdout_min_accuracy": {
+      "got": 0.967741935483871,
+      "pass": true,
+      "want": 0.9
+    },
+    "max_false_load_rate": {
+      "got": 0.016129032258064516,
+      "pass": true,
+      "want": 0.05
+    },
+    "max_full_set_loads": {
+      "got": 0,
+      "pass": true,
+      "want": 0.0
+    },
+    "max_skills_per_task": {
+      "got": 2,
+      "pass": true,
+      "want": 2.0
+    }
+  },
+  "measured": {
+    "accuracy": 0.967741935483871,
+    "false_load_rate": 0.016129032258064516,
+    "full_set_loads": 0,
+    "greeting_g0_rate": 1.0,
+    "max_skills": 2,
+    "unstable": 0
+  },
+  "misses": [
+    "h051",
+    "h056"
+  ],
+  "pass": true,
+  "prompts": 62,
+  "set": "holdout",
+  "tokens": {
+    "baseline_startup": 3338,
+    "full_set": 26535,
+    "gateway": 138,
+    "max_loaded": 1583,
+    "mean_loaded": 506.6
+  }
+}

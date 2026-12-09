@@ -1,0 +1,74 @@
+{
+  "purpose": "Cross-check of the chars // 4 gate metric against Claude Code's own /context estimate. Not a gate (decision 8).",
+  "host": "Claude Code 2.1.296",
+  "command": "claude -p \"/context\" --setting-sources project --strict-mcp-config --model haiku --no-session-persistence",
+  "isolation": "Project-scoped settings only, no MCP servers; user skills, hooks and plugins excluded except the 3 built-in plugins the CLI always loads.",
+  "limits": [
+    "/context ran locally with no API call. Its numbers are Claude Code's own estimates, not API token counts.",
+    "Live API token counts were not taken: the CLI's OAuth session had expired and re-login is an owner action.",
+    "Per-row estimates are rounded to about 10 tokens.",
+    "The 'System tools' row moves between runs while totals barely change, so it behaves as a residual. Only the Skills, Custom agents and Messages rows are compared."
+  ],
+  "runs": {
+    "empty_project": {
+      "skills_category": 2200,
+      "custom_agents": 0,
+      "messages": 0,
+      "init_event": {"skills": 19, "agents": 7}
+    },
+    "baseline_full_1b4a8d9": {
+      "install": "dist/claude skills + agents from rev 1b4a8d9 copied into .claude/",
+      "skills_category": 5800,
+      "custom_agents": 667,
+      "agentkit_skill_rows_sum": 3580,
+      "agentkit_agent_rows_sum": 667,
+      "agentkit_total": 4247
+    },
+    "head_full_de4965d": {
+      "install": "dist/claude skills + agents from de4965d copied into .claude/",
+      "skills_category": 4700,
+      "custom_agents": 667,
+      "agentkit_skill_rows_sum": 2510,
+      "agentkit_agent_rows_sum": 667,
+      "agentkit_total": 3177,
+      "init_event": {"skills": 65, "agents": 19}
+    },
+    "head_ondemand_de4965d": {
+      "install": ".claude/settings.json hooks from install.sh --ondemand --tools=claude",
+      "skills_category": 2200,
+      "custom_agents": 0,
+      "messages": 209,
+      "agentkit_total": 209,
+      "sessionstart_hook_stdout_chars": 556,
+      "init_event": {"skills": 19, "agents": 7}
+    }
+  },
+  "harness_chars_div_4": {
+    "baseline": 3338,
+    "head_full": 2544,
+    "head_ondemand_g0": 139
+  },
+  "ratio_context_over_harness": {
+    "baseline": 1.27,
+    "head_full": 1.25,
+    "head_ondemand_g0": 1.5
+  },
+  "cut_vs_baseline_pct": {
+    "context": {"head_full": 25.2, "head_ondemand_g0": 95.1},
+    "harness": {"head_full": 23.8, "head_ondemand_g0": 95.8}
+  },
+  "context_metric_targets": {
+    "target_tokens_5pct_of_4247": 212,
+    "floor_tokens_10pct_of_4247": 424,
+    "head_ondemand_g0": 209,
+    "meets_target": true,
+    "meets_floor": true
+  },
+  "real_cli_hook_log": {
+    "note": "Claude Code 2.1.296 ran the installed hooks for real prompts. The usage log records are below; prompts are stored only as sha256.",
+    "records": [
+      {"via": "hook", "lane": "G0", "reason": "greeting", "skills": [], "tokens_est": 0, "prompt": "hi"},
+      {"via": "hook", "lane": "G2", "reason": "match", "skills": ["pr-review"], "tokens_est": 389, "prompt": "review this pull request for scope creep before I merge it"}
+    ]
+  }
+}
