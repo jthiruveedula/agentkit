@@ -7,16 +7,16 @@
     "render": "remotion render src/index.ts Release out/remotion.mp4"
   },
   "dependencies": {
-    "@remotion/cli": "^4.0.543",
-    "@remotion/google-fonts": "^4.0.543",
-    "@remotion/lottie": "^4.0.543",
-    "@types/react": "^19.3.0",
+    "@remotion/cli": "^4.0.551",
+    "@remotion/google-fonts": "^4.0.551",
+    "@remotion/lottie": "^4.0.551",
+    "@types/react": "^19.3.4",
     "lottie-web": "^5.13.0",
-    "playwright-core": "^1.65.1",
+    "playwright-core": "^1.66.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "remotion": "^4.0.543",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "overrides": {
     "ws": "^8.23.0"
